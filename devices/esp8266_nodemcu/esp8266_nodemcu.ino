@@ -14,13 +14,14 @@
 #include <ESP8266WiFi.h>
 #include <ESP8266HTTPClient.h>
 #include <WiFiClient.h>
+#include <WiFiClientSecure.h>
 
 // ===================== USER CONFIGURATION =====================
 const char* WIFI_SSID = "YOUR_WIFI_SSID";
 const char* WIFI_PASS = "YOUR_WIFI_PASSWORD";
 
 // Example: "http://192.168.1.50:8080" (no trailing slash)
-const char* HUB_BASE_URL = "http://192.168.1.50:8080";
+const char* HUB_BASE_URL = "https://knpaci.duckdns.org";
 // Leave empty "" if IOT_HUB_TOKEN is not set on the server
 const char* HUB_TOKEN = "";
 
@@ -103,41 +104,64 @@ String buildTelemetryJson() {
 }
 
 int httpPostJson(const String& path, const String& body, String& responseOut) {
-  WiFiClient client;
-  HTTPClient http;
   String url = String(HUB_BASE_URL) + path;
-  if (!http.begin(client, url)) {
-    return -1;
+  HTTPClient http;
+  int code = -1;
+  if (url.startsWith("https://")) {
+    WiFiClientSecure client;
+    client.setInsecure();
+    client.setBufferSizes(1024, 1024);
+    if (!http.begin(client, url)) return -1;
+    http.setTimeout(8000);
+    http.addHeader("Content-Type", "application/json");
+    if (strlen(HUB_TOKEN) > 0) {
+      http.addHeader("Authorization", String("Bearer ") + HUB_TOKEN);
+    }
+    code = http.POST(body);
+    if (code > 0) responseOut = http.getString();
+    http.end();
+  } else {
+    WiFiClient client;
+    if (!http.begin(client, url)) return -1;
+    http.setTimeout(8000);
+    http.addHeader("Content-Type", "application/json");
+    if (strlen(HUB_TOKEN) > 0) {
+      http.addHeader("Authorization", String("Bearer ") + HUB_TOKEN);
+    }
+    code = http.POST(body);
+    if (code > 0) responseOut = http.getString();
+    http.end();
   }
-  http.setTimeout(8000);
-  http.addHeader("Content-Type", "application/json");
-  if (strlen(HUB_TOKEN) > 0) {
-    http.addHeader("Authorization", String("Bearer ") + HUB_TOKEN);
-  }
-  int code = http.POST(body);
-  if (code > 0) {
-    responseOut = http.getString();
-  }
-  http.end();
   return code;
 }
 
 int httpGet(const String& path, String& responseOut, uint16_t timeoutMs) {
-  WiFiClient client;
-  HTTPClient http;
   String url = String(HUB_BASE_URL) + path;
-  if (!http.begin(client, url)) {
-    return -1;
+  HTTPClient http;
+  int code = -1;
+  if (url.startsWith("https://")) {
+    WiFiClientSecure client;
+    client.setInsecure();
+    client.setBufferSizes(1024, 1024);
+    if (!http.begin(client, url)) return -1;
+    http.setTimeout(timeoutMs);
+    if (strlen(HUB_TOKEN) > 0) {
+      http.addHeader("Authorization", String("Bearer ") + HUB_TOKEN);
+    }
+    code = http.GET();
+    if (code > 0) responseOut = http.getString();
+    http.end();
+  } else {
+    WiFiClient client;
+    if (!http.begin(client, url)) return -1;
+    http.setTimeout(timeoutMs);
+    if (strlen(HUB_TOKEN) > 0) {
+      http.addHeader("Authorization", String("Bearer ") + HUB_TOKEN);
+    }
+    code = http.GET();
+    if (code > 0) responseOut = http.getString();
+    http.end();
   }
-  http.setTimeout(timeoutMs);
-  if (strlen(HUB_TOKEN) > 0) {
-    http.addHeader("Authorization", String("Bearer ") + HUB_TOKEN);
-  }
-  int code = http.GET();
-  if (code > 0) {
-    responseOut = http.getString();
-  }
-  http.end();
   return code;
 }
 
