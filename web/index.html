@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fana AI-to-IoT Hub</title>
+  <style>
+    :root {
+      --bg: #0c1118;
+      --surface: #131b26;
+      --surface-2: #1a2433;
+      --border: #263447;
+      --text: #e6edf5;
+      --muted: #8ea1b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.3px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      display: inline-block;
+    }
+    .dot.off { background: var(--danger); }
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    input, button, select {
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    button {
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: #0284c7;
+      border-color: #0369a1;
+      font-weight: 600;
+    }
+    button.primary:hover { background: #0369a1; }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1500px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .panel-body {
+      padding: 14px 16px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .device-grid {
+      display: grid;
+      gap: 12px;
+    }
+    .device-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .device-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .device-title {
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .device-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .badge.online { color: var(--accent-2); border-color: #166534; }
+    .badge.offline { color: var(--danger); border-color: #7f1d1d; }
+    .kv-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0;
+    }
+    .kv-chip {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .actions-row button {
+      font-size: 12px;
+      padding: 5px 9px;
+    }
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      height: 520px;
+    }
+    .chat-log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 8px;
+      max-width: 92%;
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: #0c4a6e;
+      border: 1px solid #0369a1;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .tool-trace {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+      overflow-x: auto;
+    }
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+    }
+    .chat-form input { flex: 1; }
+    .quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 16px;
+      border-top: 1px solid var(--border);
+      background: #101722;
+    }
+    .quick-prompts button {
+      font-size: 11px;
+      padding: 4px 8px;
+      color: var(--muted);
+    }
+    .audit-section {
+      max-width: 1500px;
+      width: 100%;
+      margin: 0 auto 20px auto;
+      padding: 0 20px;
+    }
+    .audit-log {
+      font-family: var(--mono);
+      font-size: 12px;
+      max-height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .audit-line {
+      padding: 5px 8px;
+      border-radius: 4px;
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent-2);
+    }
+    .audit-line.fail { border-left-color: var(--danger); }
+    .empty {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 16px 0;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span id="wsDot" class="dot off"></span>
+      <span>Fana AI-to-IoT Hub</span>
+    </div>
+    <div class="header-controls">
+      <span id="aiModePill" class="pill">ai: checking...</span>
+      <input id="tokenInput" type="password" placeholder="Optional IOT_HUB_TOKEN" style="width: 190px;">
+      <button id="saveTokenBtn">Connect</button>
+      <button id="refreshBtn">Refresh</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="panel-header">
+        <span>Connected Hardware Devices</span>
+        <span id="deviceCount" class="pill">0 online</span>
+      </div>
+      <div class="panel-body">
+        <div id="deviceGrid" class="device-grid">
+          <div class="empty">Loading devices...</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel chat-box">
+      <div class="panel-header">
+        <span>AI Assistant Controller</span>
+        <label style="font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px;">
+          <input id="forceLocalChk" type="checkbox">
+          Force local parser
+        </label>
+      </div>
+      <div id="chatLog" class="chat-log">
+        <div class="msg bot">Hi! I am connected to your IoT Hub. Ask me to list devices, toggle relays/lights, set PWM brightness, or read sensors.</div>
+      </div>
+      <div class="quick-prompts">
+        <button data-prompt="list devices">list devices</button>
+        <button data-prompt="turn on light 1">turn on light 1</button>
+        <button data-prompt="turn off light 1">turn off light 1</button>
+        <button data-prompt="read sensors">read sensors</button>
+        <button data-prompt="set brightness 180">set brightness 180</button>
+      </div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" type="text" placeholder="Example: Turn on relay 1 on nodemcu-livingroom and check temperature..." autocomplete="off">
+        <button type="submit" class="primary">Send</button>
+      </form>
+    </section>
+  </main>
+
+  <section class="audit-section">
+    <div class="panel">
+      <div class="panel-header">
+        <span>Hardware Audit & Live Events</span>
+        <button id="reloadAuditBtn" style="font-size: 12px; padding: 4px 8px;">Reload Audit</button>
+      </div>
+      <div class="panel-body">
+        <div id="auditLog" class="audit-log">
+          <div class="empty">No commands logged yet.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const state = {
+      token: localStorage.getItem("iot_hub_token") || "",
+      devices: [],
+      history: [],
+      ws: null
+    };
+
+    const tokenInput = document.getElementById("tokenInput");
+    const wsDot = document.getElementById("wsDot");
+    const aiModePill = document.getElementById("aiModePill");
+    const deviceCount = document.getElementById("deviceCount");
+    const deviceGrid = document.getElementById("deviceGrid");
+    const chatLog = document.getElementById("chatLog");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const forceLocalChk = document.getElementById("forceLocalChk");
+    const auditLog = document.getElementById("auditLog");
+
+    tokenInput.value = state.token;
+
+    function authHeaders() {
+      const headers = { "Content-Type": "application/json" };
+      if (state.token) {
+        headers["Authorization"] = "Bearer " + state.token;
+      }
+      return headers;
+    }
+
+    async function apiFetch(path, options = {}) {
+      const resp = await fetch(path, {
+        ...options,
+        headers: { ...authHeaders(), ...(options.headers || {}) }
+      });
+      return resp.json();
+    }
+
+    async function loadHealth() {
+      try {
+        const data = await apiFetch("/api/health");
+        if (data.ok) {
+          aiModePill.textContent = "ai: " + data.ai_mode;
+        }
+      } catch (err) {
+        aiModePill.textContent = "ai: unreachable";
+      }
+    }
+
+    async function loadDevices() {
+      try {
+        const data = await apiFetch("/api/devices");
+        if (!data.ok) {
+          deviceGrid.innerHTML = '<div class="empty">Auth error: ' + escapeHtml(data.error || "check token") + '</div>';
+          return;
+        }
+        state.devices = data.devices || [];
+        renderDevices();
+      } catch (err) {
+        deviceGrid.innerHTML = '<div class="empty">Failed to load devices: ' + escapeHtml(String(err)) + '</div>';
+      }
+    }
+
+    async function loadAudit() {
+      try {
+        const data = await apiFetch("/api/audit?limit=30");
+        if (!data.ok) return;
+        const entries = data.entries || [];
+        if (!entries.length) {
+          auditLog.innerHTML = '<div class="empty">No commands logged yet.</div>';
+          return;
+        }
+        auditLog.innerHTML = entries.map(e => {
+          const cls = e.ok ? "audit-line" : "audit-line fail";
+          return '<div class="' + cls + '">[' + escapeHtml(e.timestamp) + '] '
+            + escapeHtml(e.source) + ' -> ' + escapeHtml(e.device_id) + '.' + escapeHtml(e.action)
+            + '(' + escapeHtml(JSON.stringify(e.params)) + ') => '
+            + (e.ok ? 'OK' : 'FAIL') + ' (' + escapeHtml(e.detail) + ')</div>';
+        }).join("");
+      } catch (err) {
+        // ignore transient errors
+      }
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderDevices() {
+      const online = state.devices.filter(d => d.online).length;
+      deviceCount.textContent = online + " / " + state.devices.length + " online";
+
+      if (!state.devices.length) {
+        deviceGrid.innerHTML = '<div class="empty">No IoT devices registered yet.<br><br>Quick start: run <code>python3 devices/simulator/virtual_device.py</code> in another terminal, or flash one of the sketches in <code>devices/</code>.</div>';
+        return;
+      }
+
+      deviceGrid.innerHTML = state.devices.map(dev => {
+        const statusCls = dev.online ? "online" : "offline";
+        const statusLabel = dev.online ? "ONLINE" : "OFFLINE";
+        const telemetryChips = Object.entries(dev.telemetry || {}).map(
+          ([k, v]) => '<span class="kv-chip">' + escapeHtml(k) + ': ' + escapeHtml(JSON.stringify(v)) + '</span>'
+        ).join("");
+        const stateChips = Object.entries(dev.state || {}).map(
+          ([k, v]) => '<span class="kv-chip">' + escapeHtml(k) + '=' + escapeHtml(JSON.stringify(v)) + '</span>'
+        ).join("");
+
+        const quickButtons = buildQuickButtons(dev);
+
+        return '<div class="device-card">'
+          + '<div class="device-top">'
+          + '  <div>'
+          + '    <div class="device-title">' + escapeHtml(dev.name) + '</div>'
+          + '    <div class="device-meta">' + escapeHtml(dev.device_id) + ' | ' + escapeHtml(dev.board_type) + ' | ' + escapeHtml(dev.transport) + '</div>'
+          + '  </div>'
+          + '  <span class="badge ' + statusCls + '">' + statusLabel + '</span>'
+          + '</div>'
+          + (stateChips ? '<div class="kv-row">' + stateChips + '</div>' : '')
+          + (telemetryChips ? '<div class="kv-row">' + telemetryChips + '</div>' : '')
+          + '<div class="actions-row">' + quickButtons + '</div>'
+          + '</div>';
+      }).join("");
+
+      deviceGrid.querySelectorAll("button[data-cmd]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const payload = JSON.parse(btn.getAttribute("data-cmd"));
+          btn.disabled = true;
+          try {
+            const res = await apiFetch("/api/devices/" + encodeURIComponent(payload.device_id) + "/command", {
+              method: "POST",
+              body: JSON.stringify({ action: payload.action, params: payload.params })
+            });
+            appendBotMessage(
+              "Direct command " + payload.device_id + "." + payload.action + ": " + (res.ok ? "OK" : "ERROR: " + res.error),
+              [{ tool: "direct_command", arguments: payload, result: res }]
+            );
+            await loadDevices();
+            await loadAudit();
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
+    function buildQuickButtons(dev) {
+      const buttons = [];
+      for (const cap of dev.capabilities || []) {
+        if (cap.action === "read_sensors") {
+          buttons.push(makeCmdBtn(dev.device_id, "Read Sensors", "read_sensors", {}));
+        } else if (cap.action === "relay_set") {
+          buttons.push(makeCmdBtn(dev.device_id, "Relay 1 ON", "relay_set", { channel: 1, state: "on" }));
+          buttons.push(makeCmdBtn(dev.device_id, "Relay 1 OFF", "relay_set", { channel: 1, state: "off" }));
+        } else if (cap.action === "led_set") {
+          buttons.push(makeCmdBtn(dev.device_id, "LED ON", "led_set", { state: "on" }));
+          buttons.push(makeCmdBtn(dev.device_id, "LED OFF", "led_set", { state: "off" }));
+        } else if (cap.action === "digital_write" || cap.action === "gpio_write") {
+          const firstPin = (cap.params && cap.params.pin && cap.params.pin.choices && cap.params.pin.choices[0]) || 13;
+          buttons.push(makeCmdBtn(dev.device_id, "Pin " + firstPin + " HIGH", cap.action, { pin: firstPin, value: 1 }));
+          buttons.push(makeCmdBtn(dev.device_id, "Pin " + firstPin + " LOW", cap.action, { pin: firstPin, value: 0 }));
+        } else if (cap.action === "pwm_set") {
+          const params = { value: 180 };
+          if (cap.params && cap.params.pin) {
+            params.pin = (cap.params.pin.choices && cap.params.pin.choices[0]) || 5;
+          } else if (cap.params && cap.params.channel) {
+            params.channel = 1;
+          }
+          buttons.push(makeCmdBtn(dev.device_id, "PWM 180", "pwm_set", params));
+        }
+      }
+      return buttons.join("");
+    }
+
+    function makeCmdBtn(deviceId, label, action, params) {
+      const data = escapeHtml(JSON.stringify({ device_id: deviceId, action, params }));
+      return '<button data-cmd="' + data + '">' + escapeHtml(label) + '</button>';
+    }
+
+    function appendUserMessage(text) {
+      const div = document.createElement("div");
+      div.className = "msg user";
+      div.textContent = text;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function appendBotMessage(text, toolCalls) {
+      const div = document.createElement("div");
+      div.className = "msg bot";
+      div.textContent = text;
+      if (toolCalls && toolCalls.length) {
+        const trace = document.createElement("div");
+        trace.className = "tool-trace";
+        trace.textContent = toolCalls.map(t =>
+          "tool: " + t.tool + "(" + JSON.stringify(t.arguments || {}) + ") => " + JSON.stringify(t.result)
+        ).join("\n");
+        div.appendChild(trace);
+      }
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    async function sendChat(text) {
+      if (!text.trim()) return;
+      appendUserMessage(text);
+      chatInput.value = "";
+      try {
+        const res = await apiFetch("/api/chat", {
+          method: "POST",
+          body: JSON.stringify({
+            message: text,
+            history: state.history,
+            force_local: forceLocalChk.checked
+          })
+        });
+        if (!res.ok) {
+          appendBotMessage("Error: " + (res.error || "request failed"));
+          return;
+        }
+        state.history.push({ role: "user", content: text });
+        state.history.push({ role: "assistant", content: res.reply });
+        if (state.history.length > 20) state.history = state.history.slice(-20);
+        appendBotMessage(res.reply, res.tool_calls || []);
+        await loadDevices();
+        await loadAudit();
+      } catch (err) {
+        appendBotMessage("Network error: " + String(err));
+      }
+    }
+
+    function connectEventsSocket() {
+      if (state.ws) {
+        try { state.ws.close(); } catch (_) {}
+      }
+      const proto = location.protocol === "https:" ? "wss://" : "ws://";
+      const qs = state.token ? "?token=" + encodeURIComponent(state.token) : "";
+      const ws = new WebSocket(proto + location.host + "/ws/events" + qs);
+      state.ws = ws;
+
+      ws.onopen = () => {
+        wsDot.classList.remove("off");
+      };
+      ws.onclose = () => {
+        wsDot.classList.add("off");
+        setTimeout(connectEventsSocket, 3000);
+      };
+      ws.onmessage = (evt) => {
+        try {
+          const payload = JSON.parse(evt.data);
+          if (payload.event === "snapshot" && Array.isArray(payload.devices)) {
+            state.devices = payload.devices;
+            renderDevices();
+          } else if (["device_online", "device_offline", "telemetry", "device_state"].includes(payload.event)) {
+            upsertDevice(payload.device);
+          } else if (payload.event === "command_result") {
+            loadAudit();
+          }
+        } catch (_) {}
+      };
+    }
+
+    function upsertDevice(dev) {
+      if (!dev || !dev.device_id) return;
+      const idx = state.devices.findIndex(d => d.device_id === dev.device_id);
+      if (idx >= 0) state.devices[idx] = dev;
+      else state.devices.push(dev);
+      renderDevices();
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendChat(chatInput.value);
+    });
+
+    document.querySelectorAll(".quick-prompts button").forEach(btn => {
+      btn.addEventListener("click", () => sendChat(btn.getAttribute("data-prompt")));
+    });
+
+    document.getElementById("saveTokenBtn").addEventListener("click", () => {
+      state.token = tokenInput.value.trim();
+      localStorage.setItem("iot_hub_token", state.token);
+      loadHealth();
+      loadDevices();
+      loadAudit();
+      connectEventsSocket();
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      loadHealth();
+      loadDevices();
+      loadAudit();
+    });
+
+    document.getElementById("reloadAuditBtn").addEventListener("click", loadAudit);
+
+    loadHealth();
+    loadDevices();
+    loadAudit();
+    connectEventsSocket();
+  </script>
+</body>
+</html>
