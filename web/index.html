@@ -1,650 +1,1782 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fana AI-to-IoT Hub</title>
-  <style>
-    :root {
-      --bg: #0c1118;
-      --surface: #131b26;
-      --surface-2: #1a2433;
-      --border: #263447;
-      --text: #e6edf5;
-      --muted: #8ea1b8;
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
-      --warn: #f59e0b;
-      --danger: #ef4444;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: var(--sans);
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 20px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 700;
-      font-size: 16px;
-      letter-spacing: 0.3px;
-    }
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--accent-2);
-      display: inline-block;
-    }
-    .dot.off { background: var(--danger); }
-    .header-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      font-size: 13px;
-    }
-    .pill {
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      font-family: var(--mono);
-      font-size: 12px;
-    }
-    input, button, select {
-      font-family: inherit;
-      color: var(--text);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 7px 10px;
-      font-size: 13px;
-    }
-    button {
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-    }
-    button:hover { border-color: var(--accent); }
-    button.primary {
-      background: #0284c7;
-      border-color: #0369a1;
-      font-weight: 600;
-    }
-    button.primary:hover { background: #0369a1; }
-    main {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 16px;
-      padding: 16px 20px;
-      max-width: 1500px;
-      width: 100%;
-      margin: 0 auto;
-    }
-    @media (max-width: 960px) {
-      main { grid-template-columns: 1fr; }
-    }
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      font-weight: 600;
-      font-size: 14px;
-    }
-    .panel-body {
-      padding: 14px 16px;
-      flex: 1;
-      overflow-y: auto;
-    }
-    .device-grid {
-      display: grid;
-      gap: 12px;
-    }
-    .device-card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px 14px;
-    }
-    .device-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .device-title {
-      font-weight: 600;
-      font-size: 14px;
-    }
-    .device-meta {
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .badge {
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-family: var(--mono);
-      font-size: 11px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-    }
-    .badge.online { color: var(--accent-2); border-color: #166534; }
-    .badge.offline { color: var(--danger); border-color: #7f1d1d; }
-    .kv-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin: 8px 0;
-    }
-    .kv-chip {
-      font-family: var(--mono);
-      font-size: 11px;
-      padding: 3px 7px;
-      border-radius: 4px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: #cbd5e1;
-    }
-    .actions-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-    .actions-row button {
-      font-size: 12px;
-      padding: 5px 9px;
-    }
-    .chat-box {
-      display: flex;
-      flex-direction: column;
-      height: 520px;
-    }
-    .chat-log {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .msg {
-      padding: 10px 12px;
-      border-radius: 8px;
-      max-width: 92%;
-      font-size: 13px;
-      line-height: 1.45;
-      white-space: pre-wrap;
-    }
-    .msg.user {
-      align-self: flex-end;
-      background: #0c4a6e;
-      border: 1px solid #0369a1;
-    }
-    .msg.bot {
-      align-self: flex-start;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-    }
-    .tool-trace {
-      margin-top: 6px;
-      padding: 6px 8px;
-      border-radius: 6px;
-      background: var(--bg);
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--accent);
-      overflow-x: auto;
-    }
-    .chat-form {
-      display: flex;
-      gap: 8px;
-      padding: 12px 16px;
-      border-top: 1px solid var(--border);
-    }
-    .chat-form input { flex: 1; }
-    .quick-prompts {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding: 8px 16px;
-      border-top: 1px solid var(--border);
-      background: #101722;
-    }
-    .quick-prompts button {
-      font-size: 11px;
-      padding: 4px 8px;
-      color: var(--muted);
-    }
-    .audit-section {
-      max-width: 1500px;
-      width: 100%;
-      margin: 0 auto 20px auto;
-      padding: 0 20px;
-    }
-    .audit-log {
-      font-family: var(--mono);
-      font-size: 12px;
-      max-height: 190px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .audit-line {
-      padding: 5px 8px;
-      border-radius: 4px;
-      background: var(--surface-2);
-      border-left: 3px solid var(--accent-2);
-    }
-    .audit-line.fail { border-left-color: var(--danger); }
-    .empty {
-      color: var(--muted);
-      font-size: 13px;
-      padding: 16px 0;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MK Corporation // AI-to-IoT Hub</title>
+<meta name="description" content="MK Corporation AI-to-IoT Hub: control ESP8266, ESP32, Arduino and Raspberry Pi hardware with an AI assistant.">
+<meta name="theme-color" content="#ffd21f">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='52' height='52' rx='10' fill='%23141414'/%3E%3Crect x='3' y='3' width='52' height='52' rx='10' fill='%23ffd21f' stroke='%23141414' stroke-width='4'/%3E%3Ctext x='29' y='38' font-family='Arial,Helvetica,sans-serif' font-weight='900' font-size='22' text-anchor='middle' fill='%23141414'%3EMK%3C/text%3E%3Ccircle cx='46' cy='13' r='5' fill='%23ff4b33' stroke='%23141414' stroke-width='2'/%3E%3C/svg%3E">
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem("mk_iot_theme");
+      if (t === "dark") { document.documentElement.setAttribute("data-theme", "dark"); }
+    } catch (e) {}
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=Hind+Siliguri:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=Hind+Siliguri:wght@400;600;700&display=swap"></noscript>
+<style>
+  :root {
+    --paper: #fff6d9;
+    --card: #ffffff;
+    --ink: #141414;
+    --muted: #5d5546;
+    --soft: #fff0bd;
+    --yellow: #ffd21f;
+    --red: #ff4b33;
+    --teal: #00b8a9;
+    --pink: #ff8ac2;
+    --shadow: 6px 6px 0 var(--ink);
+    --shadow-sm: 4px 4px 0 var(--ink);
+    --shadow-xs: 2px 2px 0 var(--ink);
+    --bw: 3px;
+    --radius: 14px;
+    --font-head: "Archivo", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-body: "Hind Siliguri", "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    color-scheme: light;
+  }
+  html[data-theme="dark"] {
+    --paper: #17140d;
+    --card: #221d12;
+    --ink: #fff3cf;
+    --muted: #cbbd97;
+    --soft: #2d2717;
+    --shadow: 6px 6px 0 #000;
+    --shadow-sm: 4px 4px 0 #000;
+    --shadow-xs: 2px 2px 0 #000;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { width: 100%; max-width: 100%; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; width: 100%; max-width: 100%; min-height: 100vh;
+    background: var(--paper); color: var(--ink);
+    font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+    overflow-x: hidden;
+  }
+  ::selection { background: var(--red); color: #fff; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+  code, pre, kbd { font-family: var(--font-mono); }
+  svg { flex-shrink: 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+    min-height: 40px; padding: .45rem .85rem;
+    font-family: var(--font-head); font-weight: 700; font-size: .9rem; line-height: 1.1;
+    color: var(--ink); background: var(--card);
+    border: 2.5px solid var(--ink); border-radius: 999px; box-shadow: var(--shadow-xs);
+    cursor: pointer; white-space: nowrap; text-decoration: none;
+    transition: transform .08s ease, box-shadow .08s ease, background .12s ease;
+  }
+  .btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); background: var(--soft); }
+  html[data-theme="dark"] .btn:hover:not(:disabled) { box-shadow: 3px 3px 0 #000; }
+  .btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .btn-yellow { background: var(--yellow); color: #141414; }
+  .btn-yellow:hover:not(:disabled) { background: #ffe066; color: #141414; }
+  .btn-ink { background: var(--ink); color: var(--paper); }
+  .btn-ink:hover:not(:disabled) { background: var(--ink); color: var(--yellow); }
+  .btn-teal { background: var(--teal); color: #141414; }
+  .btn-teal:hover:not(:disabled) { background: #2fd0c2; color: #141414; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-red:hover:not(:disabled) { background: #ff6a55; color: #fff; }
+  .btn-sm { min-height: 34px; padding: .3rem .65rem; font-size: .82rem; }
+  .btn-icon { width: 40px; padding: 0; }
+  .btn .lbl-short { display: none; }
+
+  /* ---------- header ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; gap: .75rem 1rem; flex-wrap: wrap;
+    padding: .65rem clamp(.8rem, 3vw, 2rem);
+    background: var(--paper); border-bottom: var(--bw) solid var(--ink);
+  }
+  .brand { display: inline-flex; align-items: center; gap: .7rem; text-decoration: none; min-width: 0; margin-right: auto; }
+  .brand-mark {
+    display: grid; place-items: center; width: 46px; height: 46px; flex-shrink: 0;
+    background: var(--yellow); color: #141414; border: var(--bw) solid var(--ink); border-radius: 12px;
+    box-shadow: 3px 3px 0 var(--ink); font-family: var(--font-head); font-weight: 900; font-size: 1.12rem; letter-spacing: .02em;
+    position: relative; transform: rotate(-3deg);
+  }
+  html[data-theme="dark"] .brand-mark { box-shadow: 3px 3px 0 #000; }
+  .brand-mark::after {
+    content: ""; position: absolute; top: -6px; right: -6px; width: 13px; height: 13px; border-radius: 50%;
+    background: var(--red); border: 2px solid var(--ink);
+  }
+  .brand-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.05; }
+  .brand-corp { font-family: var(--font-head); font-weight: 700; font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .brand-app { font-family: var(--font-head); font-weight: 900; font-size: clamp(1.1rem, 2.4vw, 1.45rem); text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; }
+  .brand-app .slash { color: var(--red); }
+  .top-status { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; min-width: 0; }
+  .top-actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; flex-shrink: 0;
+    padding: .25rem .65rem; min-height: 32px;
+    font-family: var(--font-head); font-weight: 700; font-size: .78rem; letter-spacing: .03em; text-transform: uppercase;
+    background: var(--card); border: 2.5px solid var(--ink); border-radius: 999px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--ink); background: #9a917c; flex-shrink: 0; }
+  .pill[data-conn="live"] .dot { background: var(--teal); animation: pulse 1.8s ease-in-out infinite; }
+  .pill[data-conn="connecting"] .dot, .pill[data-conn="checking"] .dot { background: var(--yellow); }
+  .pill[data-conn="offline"] .dot { background: var(--red); }
+  .pill[data-conn="locked"] .dot { background: var(--pink); }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 184, 169, .55); } 50% { box-shadow: 0 0 0 5px rgba(0, 184, 169, 0); } }
+  .pill-ai {
+    display: inline-block; flex-shrink: 1; min-width: 0; max-width: 380px;
+    padding: .3rem .65rem; line-height: 1.45;
+    text-transform: none; font-family: var(--font-mono); font-size: .74rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ---------- band ---------- */
+  .band {
+    background:
+      radial-gradient(circle at 8% 30%, rgba(255, 75, 51, .22) 0 70px, transparent 71px),
+      radial-gradient(circle at 94% 10%, rgba(0, 184, 169, .25) 0 60px, transparent 61px),
+      var(--yellow);
+    color: #141414; border-bottom: var(--bw) solid var(--ink);
+    padding: 1rem clamp(.8rem, 3vw, 2rem);
+  }
+  .band-inner { max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+  .stat {
+    background: var(--card); color: var(--ink); border: var(--bw) solid var(--ink); border-radius: var(--radius);
+    box-shadow: var(--shadow-sm); padding: .6rem .85rem; min-width: 0;
+  }
+  .stat-k { font-family: var(--font-head); font-weight: 700; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .stat-v { font-family: var(--font-head); font-weight: 900; font-size: 1.35rem; line-height: 1.15; overflow-wrap: anywhere; word-break: break-word; }
+  .stat-v small { font-size: .8rem; font-weight: 700; color: var(--muted); }
+  .stat-v.sm { font-size: .92rem; font-family: var(--font-mono); }
+  html[data-theme="dark"] .band {
+    background:
+      radial-gradient(circle at 8% 30%, rgba(255, 210, 31, .14) 0 75px, transparent 76px),
+      radial-gradient(circle at 94% 10%, rgba(0, 184, 169, .14) 0 65px, transparent 66px),
+      #1d180f;
+    color: var(--ink);
+  }
+  html[data-theme="dark"] .stat-k { color: var(--yellow); }
+
+  /* ---------- layout ---------- */
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 1.4rem clamp(.8rem, 3vw, 2rem) 2rem; }
+  .grid-main { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+  .panel {
+    background: var(--card); border: var(--bw) solid var(--ink); border-radius: 18px; box-shadow: var(--shadow);
+    min-width: 0; display: flex; flex-direction: column;
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap;
+    padding: .75rem 1rem; border-bottom: var(--bw) solid var(--ink);
+  }
+  .panel-title { display: flex; align-items: center; gap: .55rem; margin: 0; font-family: var(--font-head); font-weight: 900; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .02em; min-width: 0; }
+  .panel-title .tag {
+    display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px;
+    border: 2.5px solid var(--ink); background: var(--yellow); color: #141414;
+  }
+  .panel-title .tag.teal { background: var(--teal); }
+  .panel-title .tag.pink { background: var(--pink); }
+  .panel-body { padding: 1rem; min-width: 0; }
+  .head-tools { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+
+  .banner {
+    max-width: 1320px; margin: 1rem auto 0; padding: .75rem 1rem;
+    display: flex; align-items: center; gap: .7rem; flex-wrap: wrap;
+    background: var(--red); color: #fff; border: var(--bw) solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+    font-weight: 700;
+  }
+  .banner-wrap { padding: 0 clamp(.8rem, 3vw, 2rem); }
+
+  /* ---------- boot + unlock ---------- */
+  .boot { display: grid; place-items: center; padding: 4rem 1rem; font-family: var(--font-head); font-weight: 700; gap: .8rem; text-align: center; }
+  .spinner { width: 36px; height: 36px; border: 4px solid var(--ink); border-top-color: var(--yellow); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .unlock-wrap { padding: clamp(1.5rem, 6vw, 4rem) clamp(.8rem, 3vw, 2rem); display: grid; place-items: center; }
+  .unlock-card {
+    width: 100%; max-width: 560px; background: var(--card); border: var(--bw) solid var(--ink); border-radius: 22px;
+    box-shadow: 8px 8px 0 var(--ink); padding: clamp(1.2rem, 4vw, 2rem); position: relative;
+  }
+  html[data-theme="dark"] .unlock-card { box-shadow: 8px 8px 0 #000; }
+  .unlock-badge {
+    position: absolute; top: -18px; left: 22px; background: var(--red); color: #fff; border: var(--bw) solid var(--ink);
+    border-radius: 999px; padding: .15rem .8rem; font-family: var(--font-head); font-weight: 900; font-size: .78rem; letter-spacing: .12em; transform: rotate(-2deg);
+  }
+  .unlock-top { display: flex; gap: 1rem; align-items: center; margin-bottom: .8rem; }
+  .lock-ico {
+    display: grid; place-items: center; width: 64px; height: 64px; flex-shrink: 0; border-radius: 16px;
+    background: var(--yellow); color: #141414; border: var(--bw) solid var(--ink); box-shadow: var(--shadow-xs);
+  }
+  .unlock-card h1 { margin: 0; font-family: var(--font-head); font-weight: 900; font-size: clamp(1.4rem, 4vw, 1.9rem); line-height: 1.05; text-transform: uppercase; }
+  .unlock-card p { margin: .4rem 0 0; color: var(--muted); }
+  .field-label { display: block; margin: 1.1rem 0 .4rem; font-family: var(--font-head); font-weight: 700; font-size: .82rem; letter-spacing: .1em; text-transform: uppercase; }
+  .token-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .input-wrap { position: relative; flex: 1 1 240px; min-width: 0; display: flex; }
+  .input {
+    width: 100%; min-height: 46px; padding: .55rem .9rem;
+    background: var(--paper); border: 2.5px solid var(--ink); border-radius: 12px;
+    font-family: var(--font-mono); font-size: .95rem;
+  }
+  .input:focus { outline: none; box-shadow: 0 0 0 3px var(--teal); }
+  .input-wrap .input { padding-right: 3.2rem; }
+  .eye-btn {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 36px; height: 34px; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; border-radius: 8px;
+  }
+  .eye-btn:hover { background: var(--soft); }
+  .unlock-err {
+    margin-top: .8rem; padding: .6rem .8rem; border: 2.5px solid var(--ink); border-radius: 12px;
+    background: var(--red); color: #fff; font-weight: 700; overflow-wrap: anywhere;
+  }
+  .unlock-err.info { background: var(--teal); color: #141414; }
+  .unlock-hints { margin: 1rem 0 0; padding: 0; list-style: none; display: grid; gap: .35rem; font-size: .92rem; color: var(--muted); }
+  .unlock-hints li { position: relative; padding-left: 1.15rem; }
+  .unlock-hints li::before { content: ""; position: absolute; left: 0; top: .48rem; width: 8px; height: 8px; background: var(--yellow); border: 2px solid var(--ink); }
+  .unlock-foot { margin-top: 1.1rem; display: flex; gap: .6rem; flex-wrap: wrap; }
+  .shake { animation: shake .4s ease; }
+  @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+  /* ---------- devices ---------- */
+  .device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1.1rem; }
+  .device-card {
+    background: var(--paper); border: var(--bw) solid var(--ink); border-radius: 16px; box-shadow: var(--shadow-sm);
+    padding: .9rem; min-width: 0; display: flex; flex-direction: column; gap: .75rem;
+  }
+  .device-card.is-offline { background: repeating-linear-gradient(-45deg, var(--paper) 0 14px, var(--soft) 14px 28px); }
+  .dc-head { display: flex; gap: .7rem; align-items: flex-start; min-width: 0; }
+  .dc-ico {
+    width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px;
+    border: 2.5px solid var(--ink); background: var(--teal); color: #141414;
+  }
+  .dc-ico.b-esp8266 { background: var(--yellow); }
+  .dc-ico.b-esp32 { background: var(--teal); }
+  .dc-ico.b-arduino { background: #6fc3ff; }
+  .dc-ico.b-raspberry_pi { background: var(--pink); }
+  .dc-ico.b-simulator { background: #c9b8ff; }
+  .is-offline .dc-ico { background: #b8ad93; }
+  .dc-title { flex: 1 1 auto; min-width: 0; }
+  .dc-title h3 { margin: 0; font-family: var(--font-head); font-weight: 900; font-size: 1.02rem; line-height: 1.2; overflow-wrap: anywhere; word-break: break-word; }
+  .dc-meta { font-family: var(--font-mono); font-size: .74rem; color: var(--muted); overflow-wrap: anywhere; word-break: break-word; }
+  .badge {
+    flex-shrink: 0; padding: .15rem .55rem; border: 2.5px solid var(--ink); border-radius: 999px;
+    font-family: var(--font-head); font-weight: 900; font-size: .7rem; letter-spacing: .08em; color: #141414;
+  }
+  .badge.on { background: var(--teal); }
+  .badge.off { background: var(--red); color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .chip {
+    padding: .05rem .5rem; border: 2px solid var(--ink); border-radius: 999px; background: var(--card);
+    font-size: .74rem; font-weight: 700; overflow-wrap: anywhere; word-break: break-word; max-width: 100%;
+  }
+  .offline-note {
+    display: flex; gap: .5rem; align-items: flex-start; padding: .5rem .65rem; border: 2.5px solid var(--ink); border-radius: 10px;
+    background: var(--card); font-size: .85rem; font-weight: 600;
+  }
+  .offline-note svg { color: var(--red); margin-top: .1rem; }
+  .controls { display: grid; gap: .7rem; }
+  .ctl { background: var(--card); border: 2.5px solid var(--ink); border-radius: 12px; padding: .6rem .7rem; min-width: 0; }
+  .ctl-label {
+    display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap;
+    margin-bottom: .5rem; font-family: var(--font-head); font-weight: 900; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase;
+  }
+  .ctl-label .hint { font-family: var(--font-body); font-weight: 600; font-size: .78rem; letter-spacing: 0; text-transform: none; color: var(--muted); }
+  .ctl-row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .relay-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+  .relay-grid[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+  .relay-grid[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .relay-grid[data-count="many"] { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+  .relay {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem;
+    min-height: 62px; padding: .35rem; cursor: pointer;
+    background: var(--paper); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 12px; box-shadow: var(--shadow-xs);
+    font-family: var(--font-head); transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .relay .r-ch { font-size: .7rem; font-weight: 700; letter-spacing: .1em; }
+  .relay .r-st { font-size: 1rem; font-weight: 900; }
+  .relay .r-sw { width: 34px; height: 16px; border: 2px solid var(--ink); border-radius: 999px; position: relative; background: var(--card); }
+  .relay .r-sw::after { content: ""; position: absolute; top: 1px; left: 1px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); transition: left .15s ease; }
+  .relay[aria-pressed="true"] { background: var(--yellow); color: #141414; }
+  .relay[aria-pressed="true"] .r-sw { background: var(--teal); border-color: #141414; }
+  .relay[aria-pressed="true"] .r-sw::after { left: 19px; background: #141414; }
+  .relay:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+  .relay:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
+  .relay:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .relay.busy { opacity: .7; cursor: progress; }
+  .pwm-row { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+  .pwm-row input[type="range"] { flex: 1 1 140px; min-width: 0; accent-color: var(--red); height: 28px; }
+  .pwm-out { min-width: 5.5em; font-family: var(--font-mono); font-weight: 700; font-size: .85rem; }
+  .select {
+    min-height: 34px; padding: .2rem .5rem; background: var(--paper); border: 2.5px solid var(--ink); border-radius: 10px;
+    font-family: var(--font-mono); font-size: .85rem; max-width: 100%;
+  }
+  .state-chip { font-family: var(--font-mono); font-size: .78rem; font-weight: 700; padding: .05rem .45rem; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper); overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
+  .state-chip.hi { background: var(--yellow); color: #141414; }
+  .state-strip { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr)); gap: .4rem; }
+  .kv div { background: var(--card); border: 2px solid var(--ink); border-radius: 10px; padding: .3rem .5rem; min-width: 0; }
+  .kv dt { font-family: var(--font-mono); font-size: .68rem; color: var(--muted); overflow-wrap: anywhere; word-break: break-word; }
+  .kv dd { margin: 0; font-family: var(--font-mono); font-weight: 700; font-size: .85rem; overflow-wrap: anywhere; word-break: break-word; }
+  .dc-section-title { font-family: var(--font-head); font-weight: 900; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 .35rem; }
+  .dc-raw summary { cursor: pointer; font-family: var(--font-head); font-weight: 700; font-size: .78rem; }
+  .dc-result {
+    border: 2.5px solid var(--ink); border-radius: 10px; padding: .45rem .6rem; background: var(--card); font-size: .85rem; min-width: 0;
+  }
+  .dc-result.ok { border-left: 8px solid var(--teal); }
+  .dc-result.fail { border-left: 8px solid var(--red); }
+  .dc-result.busy { border-left: 8px solid var(--yellow); }
+  .dc-result .res-head { font-weight: 700; overflow-wrap: anywhere; word-break: break-word; }
+  .dc-foot { font-size: .74rem; color: var(--muted); font-family: var(--font-mono); overflow-wrap: anywhere; }
+  .empty {
+    border: var(--bw) dashed var(--ink); border-radius: 16px; padding: 1.3rem; text-align: center; background: var(--paper);
+    display: grid; gap: .6rem; justify-items: center;
+  }
+  .empty h3 { margin: 0; font-family: var(--font-head); font-weight: 900; text-transform: uppercase; }
+  .empty p { margin: 0; color: var(--muted); max-width: 46ch; }
+
+  pre.json, pre.md-pre {
+    margin: .3rem 0 0; padding: .55rem .65rem; max-height: 220px; overflow: auto;
+    background: var(--paper); border: 2px solid var(--ink); border-radius: 10px;
+    font-size: .76rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+  }
+
+  /* ---------- chat ---------- */
+  .chat-panel { position: sticky; top: 88px; }
+  .chat-log {
+    position: relative; height: min(58vh, 560px); min-height: 280px; overflow-y: auto; overflow-x: hidden;
+    padding: 1rem; display: flex; flex-direction: column; gap: .8rem;
+    background-color: var(--card);
+    background-image: radial-gradient(rgba(127, 110, 60, .16) 1px, transparent 1px);
+    background-size: 18px 18px;
+    overscroll-behavior: contain;
+  }
+  .msg { max-width: 92%; min-width: 0; padding: .6rem .8rem; border: 2.5px solid var(--ink); border-radius: 14px; overflow-wrap: anywhere; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: var(--yellow); color: #141414; border-bottom-right-radius: 4px; box-shadow: var(--shadow-xs); white-space: pre-wrap; }
+  .msg.bot { align-self: flex-start; background: var(--paper); border-bottom-left-radius: 4px; box-shadow: var(--shadow-xs); }
+  .msg.bot.err { border-left: 8px solid var(--red); }
+  .msg-who { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; margin-bottom: .25rem; font-family: var(--font-head); font-weight: 900; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .msg.user .msg-who { color: #5d5546; justify-content: flex-end; }
+  .mode-chip { padding: 0 .4rem; border: 2px solid var(--ink); border-radius: 999px; background: var(--card); font-size: .62rem; letter-spacing: .04em; color: var(--ink); text-transform: none; overflow-wrap: anywhere; }
+  .md p { margin: 0 0 .5rem; }
+  .md p:last-child, .md ul:last-child, .md ol:last-child { margin-bottom: 0; }
+  .md ul, .md ol { margin: .2rem 0 .5rem; padding-left: 1.3rem; }
+  .md li { margin: .1rem 0; }
+  .md code { padding: .05rem .3rem; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--card); font-size: .84em; overflow-wrap: anywhere; word-break: break-word; }
+  .md pre code { border: 0; padding: 0; background: transparent; }
+  .md .md-h { margin: .3rem 0 .35rem; font-family: var(--font-head); font-weight: 900; font-size: .95rem; text-transform: uppercase; }
+  .md hr { border: 0; border-top: 2.5px dashed var(--ink); margin: .6rem 0; }
+  .md-table-wrap { max-width: 100%; overflow-x: auto; margin: .3rem 0 .5rem; }
+  .md table { border-collapse: collapse; font-size: .85rem; }
+  .md th, .md td { border: 2px solid var(--ink); padding: .2rem .45rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  .md th { background: var(--yellow); color: #141414; }
+  .tool-details { margin-top: .6rem; border: 2px solid var(--ink); border-radius: 10px; background: var(--card); min-width: 0; }
+  .tool-details > summary {
+    cursor: pointer; list-style: none; padding: .35rem .6rem; display: flex; align-items: center; gap: .45rem;
+    font-family: var(--font-head); font-weight: 700; font-size: .78rem;
+  }
+  .tool-details > summary::-webkit-details-marker { display: none; }
+  .tool-details > summary::before { content: "+"; display: inline-grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--ink); border-radius: 5px; font-family: var(--font-mono); font-size: .8rem; line-height: 1; flex-shrink: 0; }
+  .tool-details[open] > summary::before { content: "-"; background: var(--yellow); color: #141414; }
+  .tool-details[open] > summary { border-bottom: 2px solid var(--ink); }
+  .tool-body { padding: .5rem .6rem; display: grid; gap: .6rem; min-width: 0; }
+  .tool-call { min-width: 0; }
+  .tc-head { display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; font-family: var(--font-mono); font-weight: 700; font-size: .8rem; overflow-wrap: anywhere; }
+  .tc-badge { padding: 0 .4rem; border: 2px solid var(--ink); border-radius: 6px; font-size: .68rem; color: #141414; }
+  .tc-badge.ok { background: var(--teal); }
+  .tc-badge.fail { background: var(--red); color: #fff; }
+  .tc-label { margin-top: .3rem; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .thinking { display: flex; align-items: center; gap: .6rem; font-weight: 600; }
+  .dots { display: inline-flex; gap: 4px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); animation: bounce 1s ease-in-out infinite; }
+  .dots i:nth-child(2) { animation-delay: .15s; background: var(--red); }
+  .dots i:nth-child(3) { animation-delay: .3s; background: var(--teal); }
+  @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-6px); } }
+  .think-time { font-family: var(--font-mono); font-size: .78rem; color: var(--muted); }
+  .quick { display: flex; gap: .4rem; flex-wrap: wrap; padding: .7rem 1rem 0; border-top: var(--bw) solid var(--ink); }
+  .quick .btn { font-size: .78rem; min-height: 32px; padding: .25rem .65rem; }
+  .chat-form { display: flex; gap: .6rem; align-items: flex-end; padding: .7rem 1rem 1rem; }
+  .chat-form textarea {
+    flex: 1 1 auto; min-width: 0; min-height: 46px; max-height: 140px; resize: none; padding: .6rem .8rem;
+    background: var(--paper); border: 2.5px solid var(--ink); border-radius: 12px; font-family: var(--font-body); font-size: 1rem; line-height: 1.35;
+  }
+  .chat-form textarea:focus { outline: none; box-shadow: 0 0 0 3px var(--teal); }
+  .chat-form .btn { min-height: 46px; }
+  .check { display: inline-flex; align-items: center; gap: .4rem; font-size: .82rem; font-weight: 700; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: var(--red); }
+
+  /* ---------- audit ---------- */
+  .audit-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1rem; }
+  .log-box { border: 2.5px solid var(--ink); border-radius: 12px; background: var(--paper); max-height: 360px; overflow-y: auto; overflow-x: hidden; min-width: 0; }
+  .log-title { position: sticky; top: 0; z-index: 1; padding: .4rem .7rem; background: var(--ink); color: var(--paper); font-family: var(--font-head); font-weight: 900; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; display: flex; justify-content: space-between; gap: .5rem; }
+  .audit-line {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .55rem; padding: .45rem .7rem; border-bottom: 2px dashed rgba(127, 110, 60, .45);
+    font-size: .8rem; min-width: 0; overflow-wrap: anywhere; word-break: break-word;
+  }
+  .audit-line:last-child { border-bottom: 0; }
+  .a-badge { flex-shrink: 0; padding: 0 .4rem; border: 2px solid var(--ink); border-radius: 6px; font-family: var(--font-head); font-weight: 900; font-size: .66rem; color: #141414; background: var(--teal); }
+  .audit-line.fail .a-badge { background: var(--red); color: #fff; }
+  .a-time { font-family: var(--font-mono); font-size: .74rem; color: var(--muted); }
+  .a-src { font-weight: 700; }
+  .a-cmd { font-family: var(--font-mono); font-size: .76rem; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+  .a-detail { color: var(--muted); min-width: 0; overflow-wrap: anywhere; word-break: break-word; flex-basis: 100%; }
+  .log-empty { padding: 1rem; color: var(--muted); font-size: .88rem; text-align: center; }
+  .ev-kind { font-family: var(--font-head); font-weight: 900; font-size: .66rem; letter-spacing: .06em; padding: 0 .35rem; border: 2px solid var(--ink); border-radius: 6px; background: var(--card); }
+  .ev-kind.k-online { background: var(--teal); color: #141414; }
+  .ev-kind.k-offline { background: var(--red); color: #fff; }
+  .ev-kind.k-cmd { background: var(--yellow); color: #141414; }
+
+  /* ---------- modal ---------- */
+  dialog.modal {
+    width: min(860px, calc(100vw - 1.5rem)); max-height: calc(100vh - 2rem); padding: 0;
+    background: var(--card); color: var(--ink); border: var(--bw) solid var(--ink); border-radius: 20px; box-shadow: 8px 8px 0 var(--ink);
+    overflow: hidden;
+  }
+  html[data-theme="dark"] dialog.modal { box-shadow: 8px 8px 0 #000; }
+  dialog.modal[open] { display: flex; flex-direction: column; }
+  dialog.modal::backdrop { background: rgba(20, 20, 20, .55); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .85rem 1rem; background: var(--yellow); color: #141414; border-bottom: var(--bw) solid var(--ink); }
+  .modal-head h2 { margin: 0; font-family: var(--font-head); font-weight: 900; font-size: 1.15rem; text-transform: uppercase; }
+  .modal-head .btn { background: #fffdf3; color: #141414; border-color: #141414; }
+  .modal-body { padding: 1rem; overflow-y: auto; overflow-x: hidden; min-width: 0; }
+  .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  .tab { font-size: .8rem; min-height: 34px; padding: .3rem .7rem; }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+  .tab[aria-selected="true"]:hover { background: var(--ink) !important; color: var(--yellow) !important; }
+  .endpoint-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin-bottom: 1rem; }
+  .endpoint { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem .6rem; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--paper); min-width: 0; }
+  .endpoint code { font-size: .82rem; font-weight: 700; overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
+  .endpoint small { display: block; font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .guide-panel h3 { margin: 0 0 .3rem; font-family: var(--font-head); font-weight: 900; font-size: 1.05rem; text-transform: uppercase; }
+  .guide-panel ol { margin: .4rem 0 .8rem; padding-left: 1.25rem; }
+  .guide-panel li { margin: .25rem 0; }
+  .guide-panel p { margin: .3rem 0 .6rem; color: var(--muted); }
+  .code-box { position: relative; margin: .4rem 0 .9rem; min-width: 0; }
+  .code-box pre {
+    margin: 0; padding: .8rem .9rem; padding-top: 2.4rem; background: #141414; color: #fff3cf; border: 2.5px solid var(--ink); border-radius: 12px;
+    font-size: .8rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; max-height: 320px; overflow: auto;
+  }
+  .code-box .copy { position: absolute; top: .45rem; right: .45rem; min-height: 28px; padding: .15rem .6rem; font-size: .74rem; }
+  .code-box .lang { position: absolute; top: .55rem; left: .8rem; font-family: var(--font-head); font-weight: 700; font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--yellow); }
+  .note { display: flex; gap: .55rem; align-items: flex-start; padding: .6rem .75rem; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--soft); font-size: .88rem; }
+  .note svg { color: var(--red); margin-top: .1rem; }
+
+  /* ---------- toast ---------- */
+  .toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 80; display: grid; gap: .5rem; width: min(380px, calc(100vw - 2rem)); pointer-events: none; }
+  .toast {
+    pointer-events: auto; padding: .6rem .8rem; border: var(--bw) solid var(--ink); border-radius: 12px; box-shadow: var(--shadow-sm);
+    background: var(--card); font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; word-break: break-word; animation: toastIn .18s ease;
+  }
+  .toast.ok { border-left: 10px solid var(--teal); }
+  .toast.err { border-left: 10px solid var(--red); }
+  .toast.info { border-left: 10px solid var(--yellow); }
+  @keyframes toastIn { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  footer.foot { border-top: var(--bw) solid var(--ink); padding: 1rem clamp(.8rem, 3vw, 2rem); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; font-size: .82rem; color: var(--muted); }
+  footer.foot b { font-family: var(--font-head); color: var(--ink); }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1080px) {
+    .grid-main { grid-template-columns: minmax(0, 1fr); }
+    .chat-panel { position: static; }
+  }
+  @media (max-width: 820px) {
+    .band-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .audit-grid { grid-template-columns: minmax(0, 1fr); }
+    .endpoint-row { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .topbar { gap: .55rem; padding: .55rem .75rem; }
+    .brand { flex: 1 1 100%; margin-right: 0; }
+    .top-status { flex: 1 1 100%; flex-wrap: nowrap; min-width: 0; width: 100%; }
+    .top-actions { flex: 1 1 100%; }
+    .top-actions .btn { flex: 1 1 0; min-width: 0; padding: .4rem .45rem; font-size: .8rem; }
+    .btn .lbl-long { display: none; }
+    .btn .lbl-short { display: inline; }
+    .pill-ai { display: block; flex: 1 1 auto; min-width: 0; max-width: 100%; }
+    .wrap { padding: 1rem .75rem 1.5rem; }
+    .panel { box-shadow: var(--shadow-sm); }
+    .panel-body { padding: .75rem; }
+    .stat { padding: .5rem .65rem; }
+    .stat-v { font-size: 1.1rem; }
+    .chat-log { height: 60vh; min-height: 260px; padding: .75rem; }
+    .msg { max-width: 100%; }
+    .chat-form { padding: .6rem .75rem .8rem; }
+    .chat-form textarea { font-size: .92rem; padding: .6rem .7rem; }
+    .quick { padding: .6rem .75rem 0; }
+    .modal-body { padding: .8rem; }
+    dialog.modal { width: calc(100vw - 1rem); max-height: calc(100vh - 1rem); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  }
+</style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <span id="wsDot" class="dot off"></span>
-      <span>Fana AI-to-IoT Hub</span>
-    </div>
-    <div class="header-controls">
-      <span id="aiModePill" class="pill">ai: checking...</span>
-      <input id="tokenInput" type="password" placeholder="Optional IOT_HUB_TOKEN" style="width: 190px;">
-      <button id="saveTokenBtn">Connect</button>
-      <button id="refreshBtn">Refresh</button>
-    </div>
-  </header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="9.5" y="9.5" width="5" height="5" fill="currentColor"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="15.5" r="1.7" fill="currentColor"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M12 3v4" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="9" cy="13" r="1.6" fill="currentColor"/><circle cx="15" cy="13" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="4.5" cy="6" r="1.5" fill="currentColor"/><circle cx="4.5" cy="12" r="1.5" fill="currentColor"/><circle cx="4.5" cy="18" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M12 10v5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="18" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 11.5L21 3l-6.5 18-3-7.5L3 11.5z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
 
-  <main>
-    <section class="panel">
-      <div class="panel-header">
-        <span>Connected Hardware Devices</span>
-        <span id="deviceCount" class="pill">0 online</span>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="MK Corporation AI-to-IoT Hub home">
+    <span class="brand-mark" aria-hidden="true">MK</span>
+    <span class="brand-text">
+      <span class="brand-corp">MK Corporation</span>
+      <span class="brand-app"><span class="slash">//</span> AI-to-IoT Hub</span>
+    </span>
+  </a>
+  <div class="top-status">
+    <span id="connPill" class="pill" data-conn="checking" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="connText">Checking</span></span>
+    <span id="aiPill" class="pill pill-ai" title="AI engine">AI: --</span>
+  </div>
+  <div class="top-actions">
+    <button id="guideBtn" class="btn btn-yellow" type="button" aria-haspopup="dialog"><svg width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg><span class="lbl-long">Add Device</span><span class="lbl-short">Add</span></button>
+    <button id="refreshBtn" class="btn" type="button"><svg width="16" height="16" aria-hidden="true"><use href="#i-refresh"/></svg><span class="lbl-long">Refresh</span><span class="lbl-short">Sync</span></button>
+    <button id="themeBtn" class="btn" type="button" aria-label="Toggle dark mode"><svg id="themeIco" width="16" height="16" aria-hidden="true"><use href="#i-moon"/></svg><span id="themeLbl" class="lbl-long">Dark</span><span id="themeLblS" class="lbl-short">Dark</span></button>
+    <button id="lockBtn" class="btn btn-ink" type="button" hidden><svg width="16" height="16" aria-hidden="true"><use href="#i-lock"/></svg><span class="lbl-long">Lock</span><span class="lbl-short">Lock</span></button>
+  </div>
+</header>
+
+<section class="band" aria-label="Hub status">
+  <div class="band-inner">
+    <div class="stat"><div class="stat-k">Devices online</div><div class="stat-v" id="statOnline">--</div></div>
+    <div class="stat"><div class="stat-k">Registered</div><div class="stat-v" id="statTotal">--</div></div>
+    <div class="stat"><div class="stat-k">AI engine</div><div class="stat-v sm" id="statAi">--</div></div>
+    <div class="stat"><div class="stat-k">Security</div><div class="stat-v sm" id="statAuth">--</div></div>
+  </div>
+</section>
+
+<div class="banner-wrap"><div id="unreachable" class="banner" role="alert" hidden><svg width="20" height="20" aria-hidden="true"><use href="#i-warn"/></svg><span id="unreachableText">Hub unreachable. Retrying in a few seconds...</span></div></div>
+
+<div id="bootView" class="boot"><div class="spinner" aria-hidden="true"></div><div>Connecting to the MK Corporation hub...</div></div>
+
+<section id="unlockView" class="unlock-wrap" hidden>
+  <div class="unlock-card" id="unlockCard">
+    <span class="unlock-badge">SECURED</span>
+    <div class="unlock-top">
+      <span class="lock-ico" aria-hidden="true"><svg width="34" height="34"><use href="#i-lock"/></svg></span>
+      <div>
+        <h1>Unlock the Hub</h1>
+        <p>This hub is protected. Paste your <code>IOT_HUB_TOKEN</code> and press Connect to control your hardware.</p>
+      </div>
+    </div>
+    <form id="unlockForm" autocomplete="off" novalidate>
+      <label class="field-label" for="tokenInput">Hub access token</label>
+      <div class="token-row">
+        <div class="input-wrap">
+          <input id="tokenInput" class="input" type="password" placeholder="Paste IOT_HUB_TOKEN here" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="unlockErr">
+          <button id="eyeBtn" class="eye-btn" type="button" aria-label="Show token" aria-pressed="false"><svg width="20" height="20" aria-hidden="true"><use href="#i-eye"/></svg></button>
+        </div>
+        <button id="connectBtn" class="btn btn-yellow" type="submit" style="min-height:46px"><svg width="16" height="16" aria-hidden="true"><use href="#i-plug"/></svg>Connect</button>
+      </div>
+      <div id="unlockErr" class="unlock-err" role="alert" hidden></div>
+    </form>
+    <ul class="unlock-hints">
+      <li>The token is the <code>IOT_HUB_TOKEN</code> environment variable set on the hub server.</li>
+      <li>It is stored only in this browser (localStorage). Use Lock to forget it.</li>
+      <li>Press Enter to connect. Nothing is requested from the hub until you do.</li>
+    </ul>
+    <div class="unlock-foot">
+      <button class="btn btn-sm" type="button" data-open-guide><svg width="14" height="14" aria-hidden="true"><use href="#i-chip"/></svg>How to connect a device</button>
+    </div>
+  </div>
+</section>
+
+<main id="dashView" class="wrap" hidden>
+  <div class="grid-main">
+    <section class="panel" aria-labelledby="devTitle">
+      <div class="panel-head">
+        <h2 class="panel-title" id="devTitle"><span class="tag" aria-hidden="true"><svg width="18" height="18"><use href="#i-chip"/></svg></span>Hardware Devices</h2>
+        <div class="head-tools">
+          <span id="devCount" class="pill">0 / 0 online</span>
+          <button class="btn btn-sm" type="button" data-open-guide><svg width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg>Add</button>
+        </div>
       </div>
       <div class="panel-body">
-        <div id="deviceGrid" class="device-grid">
-          <div class="empty">Loading devices...</div>
-        </div>
+        <div id="deviceGrid" class="device-grid" aria-live="polite"></div>
       </div>
     </section>
 
-    <section class="panel chat-box">
-      <div class="panel-header">
-        <span>AI Assistant Controller</span>
-        <label style="font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px;">
-          <input id="forceLocalChk" type="checkbox">
-          Force local parser
-        </label>
+    <section class="panel chat-panel" aria-labelledby="chatTitle">
+      <div class="panel-head">
+        <h2 class="panel-title" id="chatTitle"><span class="tag teal" aria-hidden="true"><svg width="18" height="18"><use href="#i-bot"/></svg></span>AI Controller</h2>
+        <div class="head-tools">
+          <label class="check" title="Skip the LLM and use the fast built-in parser"><input id="forceLocal" type="checkbox">Local parser</label>
+          <button id="clearChat" class="btn btn-sm" type="button">Clear</button>
+        </div>
       </div>
-      <div id="chatLog" class="chat-log">
-        <div class="msg bot">Hi! I am connected to your IoT Hub. Ask me to list devices, toggle relays/lights, set PWM brightness, or read sensors.</div>
+      <div id="chatLog" class="chat-log" role="log" aria-live="polite" aria-label="AI conversation"></div>
+      <div class="quick" id="quickPrompts">
+        <button class="btn" type="button" data-prompt="list devices">list devices</button>
+        <button class="btn" type="button" data-prompt="turn on relay 1">relay 1 on</button>
+        <button class="btn" type="button" data-prompt="turn off relay 1">relay 1 off</button>
+        <button class="btn" type="button" data-prompt="read sensors">read sensors</button>
+        <button class="btn" type="button" data-prompt="set brightness 180">brightness 180</button>
       </div>
-      <div class="quick-prompts">
-        <button data-prompt="list devices">list devices</button>
-        <button data-prompt="turn on light 1">turn on light 1</button>
-        <button data-prompt="turn off light 1">turn off light 1</button>
-        <button data-prompt="read sensors">read sensors</button>
-        <button data-prompt="set brightness 180">set brightness 180</button>
-      </div>
-      <form id="chatForm" class="chat-form">
-        <input id="chatInput" type="text" placeholder="Example: Turn on relay 1 on nodemcu-livingroom and check temperature..." autocomplete="off">
-        <button type="submit" class="primary">Send</button>
+      <form id="chatForm" class="chat-form" autocomplete="off">
+        <label for="chatInput" class="sr-only">Message the AI controller</label>
+        <textarea id="chatInput" rows="1" placeholder="Ask AI: turn on relay 1..."></textarea>
+        <button id="sendBtn" class="btn btn-red" type="submit"><svg width="16" height="16" aria-hidden="true"><use href="#i-send"/></svg><span>Send</span></button>
       </form>
     </section>
-  </main>
+  </div>
 
-  <section class="audit-section">
-    <div class="panel">
-      <div class="panel-header">
-        <span>Hardware Audit & Live Events</span>
-        <button id="reloadAuditBtn" style="font-size: 12px; padding: 4px 8px;">Reload Audit</button>
-      </div>
-      <div class="panel-body">
-        <div id="auditLog" class="audit-log">
-          <div class="empty">No commands logged yet.</div>
-        </div>
+  <section class="panel" style="margin-top:1.4rem" aria-labelledby="auditTitle">
+    <div class="panel-head">
+      <h2 class="panel-title" id="auditTitle"><span class="tag pink" aria-hidden="true"><svg width="18" height="18"><use href="#i-list"/></svg></span>Audit &amp; Live Events</h2>
+      <div class="head-tools"><button id="reloadAudit" class="btn btn-sm" type="button"><svg width="14" height="14" aria-hidden="true"><use href="#i-refresh"/></svg>Reload</button></div>
+    </div>
+    <div class="panel-body">
+      <div class="audit-grid">
+        <div class="log-box" id="auditBox"><div class="log-title"><span>Command audit</span><span id="auditCount">0</span></div><div id="auditLog"><div class="log-empty">No commands logged yet.</div></div></div>
+        <div class="log-box"><div class="log-title"><span>Live feed</span><span id="evCount">0</span></div><div id="eventLog"><div class="log-empty">Waiting for live events...</div></div></div>
       </div>
     </div>
   </section>
+</main>
 
-  <script>
-    const state = {
-      token: localStorage.getItem("iot_hub_token") || "",
-      devices: [],
-      history: [],
-      ws: null
-    };
+<footer class="foot">
+  <span><b>MK Corporation</b> // AI-to-IoT Hub</span>
+  <span>ESP8266 / ESP32 / Arduino / Raspberry Pi / Simulator</span>
+</footer>
 
-    const tokenInput = document.getElementById("tokenInput");
-    const wsDot = document.getElementById("wsDot");
-    const aiModePill = document.getElementById("aiModePill");
-    const deviceCount = document.getElementById("deviceCount");
-    const deviceGrid = document.getElementById("deviceGrid");
-    const chatLog = document.getElementById("chatLog");
-    const chatForm = document.getElementById("chatForm");
-    const chatInput = document.getElementById("chatInput");
-    const forceLocalChk = document.getElementById("forceLocalChk");
-    const auditLog = document.getElementById("auditLog");
+<dialog id="guideDlg" class="modal" aria-labelledby="guideTitle">
+  <div class="modal-head">
+    <h2 id="guideTitle">How to Connect a Device</h2>
+    <button class="btn btn-sm btn-icon" type="button" id="guideClose" aria-label="Close"><svg width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="modal-body">
+    <div class="endpoint-row">
+      <div class="endpoint"><div><small>HTTP base (ESP / Simulator)</small><code id="ep-http">https://knpaci.duckdns.org</code></div><button class="btn btn-sm copy" type="button" data-copy="ep-http">Copy</button></div>
+      <div class="endpoint"><div><small>WebSocket base (Pi / Bridge)</small><code id="ep-ws">wss://knpaci.duckdns.org</code></div><button class="btn btn-sm copy" type="button" data-copy="ep-ws">Copy</button></div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Device type">
+      <button class="btn tab" role="tab" type="button" id="tab-esp8266" aria-controls="gp-esp8266" aria-selected="true">ESP8266 / NodeMCU</button>
+      <button class="btn tab" role="tab" type="button" id="tab-esp32" aria-controls="gp-esp32" aria-selected="false" tabindex="-1">ESP32</button>
+      <button class="btn tab" role="tab" type="button" id="tab-arduino" aria-controls="gp-arduino" aria-selected="false" tabindex="-1">Arduino USB Bridge</button>
+      <button class="btn tab" role="tab" type="button" id="tab-rpi" aria-controls="gp-rpi" aria-selected="false" tabindex="-1">Raspberry Pi</button>
+      <button class="btn tab" role="tab" type="button" id="tab-sim" aria-controls="gp-sim" aria-selected="false" tabindex="-1">Simulator</button>
+      <button class="btn tab" role="tab" type="button" id="tab-http" aria-controls="gp-http" aria-selected="false" tabindex="-1">Any device (HTTP)</button>
+    </div>
 
-    tokenInput.value = state.token;
+    <div class="guide-panel" role="tabpanel" id="gp-esp8266" aria-labelledby="tab-esp8266">
+      <h3>ESP8266 / NodeMCU (HTTPS long-polling)</h3>
+      <ol>
+        <li>Arduino IDE &gt; Boards Manager: install <b>esp8266 by ESP8266 Community</b>, select <b>NodeMCU 1.0 (ESP-12E Module)</b>.</li>
+        <li>Open <code>devices/esp8266_nodemcu/esp8266_nodemcu.ino</code> and edit the config block:</li>
+      </ol>
+      <div class="code-box"><span class="lang">C++</span><button class="btn btn-sm btn-yellow copy" type="button" data-copy="code-esp8266">Copy</button><pre id="code-esp8266">const char* WIFI_SSID    = "YOUR_WIFI_SSID";
+const char* WIFI_PASS    = "YOUR_WIFI_PASSWORD";
+const char* HUB_BASE_URL = "https://knpaci.duckdns.org";
+const char* HUB_TOKEN    = "YOUR_IOT_HUB_TOKEN";   // "" if auth is off
+const char* DEVICE_ID    = "nodemcu-livingroom";
+const char* DEVICE_NAME  = "NodeMCU Living Room Relays";</pre></div>
+      <ol start="3">
+        <li>Upload. The board registers itself and appears here within a few seconds with relays 1-4, onboard LED and A0 sensor.</li>
+      </ol>
+    </div>
 
-    function authHeaders() {
-      const headers = { "Content-Type": "application/json" };
-      if (state.token) {
-        headers["Authorization"] = "Bearer " + state.token;
-      }
-      return headers;
-    }
+    <div class="guide-panel" role="tabpanel" id="gp-esp32" aria-labelledby="tab-esp32" hidden>
+      <h3>ESP32 (HTTPS long-polling)</h3>
+      <ol>
+        <li>Arduino IDE &gt; Boards Manager: install <b>esp32 by Espressif Systems</b>, select <b>ESP32 Dev Module</b>.</li>
+        <li>Open <code>devices/esp32/esp32_client.ino</code> and edit:</li>
+      </ol>
+      <div class="code-box"><span class="lang">C++</span><button class="btn btn-sm btn-yellow copy" type="button" data-copy="code-esp32">Copy</button><pre id="code-esp32">const char* WIFI_SSID    = "YOUR_WIFI_SSID";
+const char* WIFI_PASS    = "YOUR_WIFI_PASSWORD";
+const char* HUB_BASE_URL = "https://knpaci.duckdns.org";
+const char* HUB_TOKEN    = "YOUR_IOT_HUB_TOKEN";   // "" if auth is off
+const char* DEVICE_ID    = "esp32-controller";
+const char* DEVICE_NAME  = "ESP32 Multi-IO Controller";</pre></div>
+      <ol start="3">
+        <li>Upload. You get relays 1-4, PWM on GPIO18 and ADC34 / RSSI sensors.</li>
+      </ol>
+    </div>
 
-    async function apiFetch(path, options = {}) {
-      const resp = await fetch(path, {
-        ...options,
-        headers: { ...authHeaders(), ...(options.headers || {}) }
-      });
-      return resp.json();
-    }
+    <div class="guide-panel" role="tabpanel" id="gp-arduino" aria-labelledby="tab-arduino" hidden>
+      <h3>Arduino Uno / Nano / Mega (USB serial bridge)</h3>
+      <ol>
+        <li>Flash <code>devices/arduino_serial/arduino_serial.ino</code> (115200 baud).</li>
+        <li>Plug the Arduino into any PC or Pi that has internet, then run the bridge:</li>
+      </ol>
+      <div class="code-box"><span class="lang">Shell</span><button class="btn btn-sm btn-yellow copy" type="button" data-copy="code-arduino">Copy</button><pre id="code-arduino">pip install websockets pyserial
+python3 bridges/arduino_serial_bridge.py \
+  --port /dev/ttyUSB0 \
+  --hub wss://knpaci.duckdns.org \
+  --device-id arduino-uno-1 \
+  --token YOUR_IOT_HUB_TOKEN</pre></div>
+      <p>On Windows use <code>--port COM3</code>. Gives digital_write on pins 2-13, PWM on 3/5/6/9/10/11 and analog reads.</p>
+    </div>
 
-    async function loadHealth() {
-      try {
-        const data = await apiFetch("/api/health");
-        if (data.ok) {
-          aiModePill.textContent = "ai: " + data.ai_mode;
-        }
-      } catch (err) {
-        aiModePill.textContent = "ai: unreachable";
-      }
-    }
+    <div class="guide-panel" role="tabpanel" id="gp-rpi" aria-labelledby="tab-rpi" hidden>
+      <h3>Raspberry Pi (WebSocket agent)</h3>
+      <ol>
+        <li>Copy <code>devices/raspberry_pi/rpi_agent.py</code> to the Pi.</li>
+        <li>Install and run:</li>
+      </ol>
+      <div class="code-box"><span class="lang">Shell</span><button class="btn btn-sm btn-yellow copy" type="button" data-copy="code-rpi">Copy</button><pre id="code-rpi">pip install websockets gpiozero
+export IOT_HUB_TOKEN="YOUR_IOT_HUB_TOKEN"
+python3 rpi_agent.py \
+  --hub wss://knpaci.duckdns.org \
+  --device-id rpi-home \
+  --name "Raspberry Pi Home Controller"</pre></div>
+      <p>Add <code>--dry-run</code> to simulate GPIO. Exposes gpio_write, pwm_set and CPU temperature sensors.</p>
+    </div>
 
-    async function loadDevices() {
-      try {
-        const data = await apiFetch("/api/devices");
-        if (!data.ok) {
-          deviceGrid.innerHTML = '<div class="empty">Auth error: ' + escapeHtml(data.error || "check token") + '</div>';
-          return;
-        }
-        state.devices = data.devices || [];
-        renderDevices();
-      } catch (err) {
-        deviceGrid.innerHTML = '<div class="empty">Failed to load devices: ' + escapeHtml(String(err)) + '</div>';
-      }
-    }
+    <div class="guide-panel" role="tabpanel" id="gp-sim" aria-labelledby="tab-sim" hidden>
+      <h3>Virtual Simulator (zero hardware)</h3>
+      <p>Spins up a simulated ESP8266 (HTTP polling) and ESP32 (WebSocket) so you can test the whole AI pipeline.</p>
+      <div class="code-box"><span class="lang">Shell</span><button class="btn btn-sm btn-yellow copy" type="button" data-copy="code-sim">Copy</button><pre id="code-sim">pip install httpx websockets
+python3 devices/simulator/virtual_device.py \
+  --http https://knpaci.duckdns.org \
+  --ws wss://knpaci.duckdns.org \
+  --token YOUR_IOT_HUB_TOKEN</pre></div>
+    </div>
 
-    async function loadAudit() {
-      try {
-        const data = await apiFetch("/api/audit?limit=30");
-        if (!data.ok) return;
-        const entries = data.entries || [];
-        if (!entries.length) {
-          auditLog.innerHTML = '<div class="empty">No commands logged yet.</div>';
-          return;
-        }
-        auditLog.innerHTML = entries.map(e => {
-          const cls = e.ok ? "audit-line" : "audit-line fail";
-          return '<div class="' + cls + '">[' + escapeHtml(e.timestamp) + '] '
-            + escapeHtml(e.source) + ' -> ' + escapeHtml(e.device_id) + '.' + escapeHtml(e.action)
-            + '(' + escapeHtml(JSON.stringify(e.params)) + ') => '
-            + (e.ok ? 'OK' : 'FAIL') + ' (' + escapeHtml(e.detail) + ')</div>';
-        }).join("");
-      } catch (err) {
-        // ignore transient errors
-      }
-    }
+    <div class="guide-panel" role="tabpanel" id="gp-http" aria-labelledby="tab-http" hidden>
+      <h3>Any device that can speak HTTP</h3>
+      <p>Register once, long-poll for commands, then report each result.</p>
+      <div class="code-box"><span class="lang">curl</span><button class="btn btn-sm btn-yellow copy" type="button" data-copy="code-http">Copy</button><pre id="code-http"># 1) Register capabilities
+curl -X POST https://knpaci.duckdns.org/api/devices/my-device/register \
+  -H "Authorization: Bearer YOUR_IOT_HUB_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"My Device","board_type":"custom","capabilities":[{"action":"relay_set","params":{"channel":{"type":"integer","min_value":1,"max_value":2},"state":{"type":"string","choices":["on","off","toggle"]}}}],"state":{"relay_1":false,"relay_2":false}}'
 
-    function escapeHtml(text) {
-      return String(text)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+# 2) Wait for commands (long-poll up to 20s)
+curl "https://knpaci.duckdns.org/api/devices/my-device/poll?wait=15" \
+  -H "Authorization: Bearer YOUR_IOT_HUB_TOKEN"
 
-    function renderDevices() {
-      const online = state.devices.filter(d => d.online).length;
-      deviceCount.textContent = online + " / " + state.devices.length + " online";
+# 3) Report the result for each request_id
+curl -X POST https://knpaci.duckdns.org/api/devices/my-device/result \
+  -H "Authorization: Bearer YOUR_IOT_HUB_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"request_id":"REQUEST_ID","ok":true,"data":{"state":{"relay_1":true}}}'</pre></div>
+    </div>
 
-      if (!state.devices.length) {
-        deviceGrid.innerHTML = '<div class="empty">No IoT devices registered yet.<br><br>Quick start: run <code>python3 devices/simulator/virtual_device.py</code> in another terminal, or flash one of the sketches in <code>devices/</code>.</div>';
+    <div class="note"><svg width="18" height="18" aria-hidden="true"><use href="#i-warn"/></svg><span>Snippets use the placeholder <code>YOUR_IOT_HUB_TOKEN</code>. Replace it on your device only, and never commit a real token to a public repo.</span></div>
+  </div>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var LS_TOKEN = "iot_hub_token";
+  var LS_THEME = "mk_iot_theme";
+  var KNOWN = ["relay_set", "pwm_set", "led_set", "gpio_write", "digital_write", "read_sensors"];
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { if (v === null) { localStorage.removeItem(k); } else { localStorage.setItem(k, v); } } catch (e) {} }
+
+  var state = {
+    token: lsGet(LS_TOKEN) || "",
+    health: null,
+    started: false,
+    devices: [],
+    history: [],
+    ws: null,
+    wsGen: 0,
+    wsRetry: 0,
+    wsOpened: false,
+    chatBusy: false,
+    drafts: {},
+    results: {},
+    pending: {},
+    dirty: {},
+    events: [],
+    pointerDown: false,
+    flushTimer: null,
+    auditTimer: null,
+    pollTimer: null,
+    bootTimer: null
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s === null || s === undefined ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function num(v, d) { var n = Number(v); return isFinite(n) ? n : d; }
+  function svg(id, size) { size = size || 16; return '<svg width="' + size + '" height="' + size + '" aria-hidden="true"><use href="#' + id + '"/></svg>'; }
+  function pretty(obj) { try { return JSON.stringify(obj, null, 2); } catch (e) { return String(obj); } }
+  function fmtVal(v) {
+    if (v === null || v === undefined) { return "--"; }
+    if (typeof v === "boolean") { return v ? "true" : "false"; }
+    if (typeof v === "number") { return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100); }
+    if (typeof v === "object") { try { return JSON.stringify(v); } catch (e) { return String(v); } }
+    return String(v);
+  }
+  function truthy(v) {
+    if (v === true || v === 1) { return true; }
+    if (typeof v === "string") { return ["on", "true", "high", "1"].indexOf(v.toLowerCase()) >= 0; }
+    return false;
+  }
+  function known(v) { return v !== undefined && v !== null; }
+  function timeStr(iso) {
+    if (!iso) { return "--"; }
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) { return String(iso); }
+    var p2 = function (n) { return (n < 10 ? "0" : "") + n; };
+    return p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds());
+  }
+  function ago(iso) {
+    if (!iso) { return "never"; }
+    var d = new Date(iso).getTime();
+    if (isNaN(d)) { return String(iso); }
+    var s = Math.max(0, Math.round((Date.now() - d) / 1000));
+    if (s < 60) { return s + "s ago"; }
+    if (s < 3600) { return Math.round(s / 60) + "m ago"; }
+    if (s < 86400) { return Math.round(s / 3600) + "h ago"; }
+    return Math.round(s / 86400) + "d ago";
+  }
+
+  /* ---------------- theme ---------------- */
+  function applyThemeUi() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    $("themeIco").innerHTML = '<use href="#' + (dark ? "i-sun" : "i-moon") + '"/>';
+    $("themeLbl").textContent = dark ? "Light" : "Dark";
+    $("themeLblS").textContent = dark ? "Light" : "Dark";
+    $("themeBtn").setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) { meta.setAttribute("content", dark ? "#17140d" : "#ffd21f"); }
+  }
+  $("themeBtn").addEventListener("click", function () {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    if (dark) { document.documentElement.removeAttribute("data-theme"); lsSet(LS_THEME, "light"); }
+    else { document.documentElement.setAttribute("data-theme", "dark"); lsSet(LS_THEME, "dark"); }
+    applyThemeUi();
+  });
+  applyThemeUi();
+
+  /* ---------------- toast ---------------- */
+  function toast(msg, kind) {
+    var el = document.createElement("div");
+    el.className = "toast " + (kind || "info");
+    el.textContent = msg;
+    $("toasts").appendChild(el);
+    while ($("toasts").children.length > 4) { $("toasts").removeChild($("toasts").firstChild); }
+    setTimeout(function () { if (el.parentNode) { el.parentNode.removeChild(el); } }, kind === "err" ? 6500 : 4000);
+  }
+
+  /* ---------------- API ---------------- */
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { "Accept": "application/json" };
+    var tok = opts.token !== undefined ? opts.token : state.token;
+    if (tok) { headers["Authorization"] = "Bearer " + tok; }
+    var init = { method: opts.method || "GET", headers: headers, cache: "no-store" };
+    if (opts.body !== undefined) { headers["Content-Type"] = "application/json"; init.body = JSON.stringify(opts.body); }
+    if (opts.signal) { init.signal = opts.signal; }
+    return fetch(path, init).then(function (resp) {
+      return resp.json().catch(function () { return { ok: false, error: "Unexpected non-JSON response (HTTP " + resp.status + ")." }; })
+        .then(function (data) {
+          data = data || {};
+          if (resp.status === 401 && !opts.noAuthRedirect && state.started) {
+            authLost("The hub rejected your token. Paste a valid IOT_HUB_TOKEN to reconnect.", "err");
+          }
+          return { status: resp.status, data: data };
+        });
+    });
+  }
+
+  /* ---------------- views ---------------- */
+  function show(view) {
+    $("bootView").hidden = view !== "boot";
+    $("unlockView").hidden = view !== "unlock";
+    $("dashView").hidden = view !== "dash";
+  }
+  function setConn(kind, text) {
+    $("connPill").setAttribute("data-conn", kind);
+    $("connText").textContent = text || ({ live: "Live", connecting: "Connecting", offline: "Reconnecting", checking: "Checking", locked: "Locked" }[kind] || kind);
+  }
+  function aiShort(mode) {
+    if (!mode) { return "--"; }
+    if (mode.indexOf("llm:") === 0) { var m = mode.slice(4); var parts = m.split("/"); return parts[parts.length - 1]; }
+    return mode === "local" ? "Local parser" : mode;
+  }
+  function renderHealth() {
+    var h = state.health;
+    if (!h) { return; }
+    var full = h.ai_mode || "unknown";
+    $("aiPill").textContent = "ai: " + full;
+    $("aiPill").title = "AI engine: " + full;
+    $("statAi").textContent = full;
+    $("statAuth").textContent = h.auth_required ? (state.started ? "Token OK" : "Token required") : "Open (no token)";
+    $("lockBtn").hidden = !(h.auth_required && state.started);
+    updateCounts();
+  }
+  function updateCounts() {
+    var total, online;
+    if (state.started) {
+      total = state.devices.length;
+      online = state.devices.filter(function (d) { return d.online; }).length;
+    } else if (state.health) {
+      total = num(state.health.devices_total, 0);
+      online = num(state.health.devices_online, 0);
+    } else { return; }
+    $("statOnline").innerHTML = esc(online) + " <small>/ " + esc(total) + "</small>";
+    $("statTotal").textContent = String(total);
+    $("devCount").textContent = online + " / " + total + " online";
+  }
+
+  /* ---------------- boot / auth ---------------- */
+  function boot() {
+    clearTimeout(state.bootTimer);
+    setConn("checking");
+    api("/api/health", { token: "", noAuthRedirect: true }).then(function (r) {
+      if (!r.data || r.data.ok !== true) { throw new Error("Health check failed (HTTP " + r.status + ")"); }
+      $("unreachable").hidden = true;
+      state.health = r.data;
+      renderHealth();
+      if (state.health.auth_required && !state.token) {
+        showUnlock("", "");
         return;
       }
-
-      deviceGrid.innerHTML = state.devices.map(dev => {
-        const statusCls = dev.online ? "online" : "offline";
-        const statusLabel = dev.online ? "ONLINE" : "OFFLINE";
-        const telemetryChips = Object.entries(dev.telemetry || {}).map(
-          ([k, v]) => '<span class="kv-chip">' + escapeHtml(k) + ': ' + escapeHtml(JSON.stringify(v)) + '</span>'
-        ).join("");
-        const stateChips = Object.entries(dev.state || {}).map(
-          ([k, v]) => '<span class="kv-chip">' + escapeHtml(k) + '=' + escapeHtml(JSON.stringify(v)) + '</span>'
-        ).join("");
-
-        const quickButtons = buildQuickButtons(dev);
-
-        return '<div class="device-card">'
-          + '<div class="device-top">'
-          + '  <div>'
-          + '    <div class="device-title">' + escapeHtml(dev.name) + '</div>'
-          + '    <div class="device-meta">' + escapeHtml(dev.device_id) + ' | ' + escapeHtml(dev.board_type) + ' | ' + escapeHtml(dev.transport) + '</div>'
-          + '  </div>'
-          + '  <span class="badge ' + statusCls + '">' + statusLabel + '</span>'
-          + '</div>'
-          + (stateChips ? '<div class="kv-row">' + stateChips + '</div>' : '')
-          + (telemetryChips ? '<div class="kv-row">' + telemetryChips + '</div>' : '')
-          + '<div class="actions-row">' + quickButtons + '</div>'
-          + '</div>';
-      }).join("");
-
-      deviceGrid.querySelectorAll("button[data-cmd]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const payload = JSON.parse(btn.getAttribute("data-cmd"));
-          btn.disabled = true;
-          try {
-            const res = await apiFetch("/api/devices/" + encodeURIComponent(payload.device_id) + "/command", {
-              method: "POST",
-              body: JSON.stringify({ action: payload.action, params: payload.params })
-            });
-            appendBotMessage(
-              "Direct command " + payload.device_id + "." + payload.action + ": " + (res.ok ? "OK" : "ERROR: " + res.error),
-              [{ tool: "direct_command", arguments: payload, result: res }]
-            );
-            await loadDevices();
-            await loadAudit();
-          } finally {
-            btn.disabled = false;
-          }
-        });
+      if (!state.health.auth_required) { startDashboard(null); return; }
+      show("boot");
+      verifyToken(state.token).then(function (v) {
+        if (v.ok) { startDashboard(v.devices); }
+        else if (v.auth) {
+          state.token = ""; lsSet(LS_TOKEN, null);
+          showUnlock("Your saved token was rejected by the hub. Paste a valid IOT_HUB_TOKEN.", "err");
+        } else {
+          $("unreachableText").textContent = v.msg + " Retrying in 5 seconds...";
+          $("unreachable").hidden = false;
+          state.bootTimer = setTimeout(boot, 5000);
+        }
       });
-    }
+    }).catch(function (err) {
+      $("unreachableText").textContent = "Hub unreachable (" + (err && err.message ? err.message : "network error") + "). Retrying in 5 seconds...";
+      $("unreachable").hidden = false;
+      setConn("offline", "Unreachable");
+      if (!state.started) { show("boot"); }
+      state.bootTimer = setTimeout(boot, 5000);
+    });
+  }
 
-    function buildQuickButtons(dev) {
-      const buttons = [];
-      for (const cap of dev.capabilities || []) {
-        if (cap.action === "read_sensors") {
-          buttons.push(makeCmdBtn(dev.device_id, "Read Sensors", "read_sensors", {}));
-        } else if (cap.action === "relay_set") {
-          buttons.push(makeCmdBtn(dev.device_id, "Relay 1 ON", "relay_set", { channel: 1, state: "on" }));
-          buttons.push(makeCmdBtn(dev.device_id, "Relay 1 OFF", "relay_set", { channel: 1, state: "off" }));
-        } else if (cap.action === "led_set") {
-          buttons.push(makeCmdBtn(dev.device_id, "LED ON", "led_set", { state: "on" }));
-          buttons.push(makeCmdBtn(dev.device_id, "LED OFF", "led_set", { state: "off" }));
-        } else if (cap.action === "digital_write" || cap.action === "gpio_write") {
-          const firstPin = (cap.params && cap.params.pin && cap.params.pin.choices && cap.params.pin.choices[0]) || 13;
-          buttons.push(makeCmdBtn(dev.device_id, "Pin " + firstPin + " HIGH", cap.action, { pin: firstPin, value: 1 }));
-          buttons.push(makeCmdBtn(dev.device_id, "Pin " + firstPin + " LOW", cap.action, { pin: firstPin, value: 0 }));
-        } else if (cap.action === "pwm_set") {
-          const params = { value: 180 };
-          if (cap.params && cap.params.pin) {
-            params.pin = (cap.params.pin.choices && cap.params.pin.choices[0]) || 5;
-          } else if (cap.params && cap.params.channel) {
-            params.channel = 1;
-          }
-          buttons.push(makeCmdBtn(dev.device_id, "PWM 180", "pwm_set", params));
-        }
+  function verifyToken(tok) {
+    return api("/api/devices", { token: tok, noAuthRedirect: true }).then(function (r) {
+      if (r.status === 200 && r.data.ok) { return { ok: true, devices: r.data.devices || [] }; }
+      if (r.status === 401 || r.status === 403) { return { ok: false, auth: true, msg: "Wrong token: the hub rejected it. Check IOT_HUB_TOKEN and try again." }; }
+      return { ok: false, msg: "Hub error (HTTP " + r.status + "): " + (r.data.error || "unknown error") };
+    }).catch(function (err) {
+      return { ok: false, msg: "Could not reach the hub: " + (err && err.message ? err.message : "network error") };
+    });
+  }
+
+  function showUnlock(msg, kind) {
+    state.started = false;
+    show("unlock");
+    setConn("locked");
+    renderHealth();
+    var e = $("unlockErr");
+    if (msg) { e.textContent = msg; e.className = "unlock-err" + (kind === "info" ? " info" : ""); e.hidden = false; }
+    else { e.hidden = true; e.textContent = ""; }
+    setTimeout(function () { try { $("tokenInput").focus(); } catch (x) {} }, 30);
+  }
+
+  function authLost(msg, kind) {
+    if (!state.started && !$("unlockView").hidden) { return; }
+    state.started = false;
+    state.wsGen++;
+    if (state.ws) { try { state.ws.onclose = null; state.ws.close(); } catch (e) {} state.ws = null; }
+    clearInterval(state.pollTimer);
+    state.token = "";
+    lsSet(LS_TOKEN, null);
+    $("tokenInput").value = "";
+    showUnlock(msg, kind || "err");
+  }
+
+  $("unlockForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var tok = $("tokenInput").value.trim();
+    var errEl = $("unlockErr");
+    if (!tok) {
+      errEl.textContent = "Please paste your IOT_HUB_TOKEN first.";
+      errEl.className = "unlock-err"; errEl.hidden = false;
+      shake(); return;
+    }
+    var btn = $("connectBtn");
+    btn.disabled = true;
+    var oldHtml = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner" style="width:16px;height:16px;border-width:3px" aria-hidden="true"></span>Checking...';
+    errEl.hidden = true;
+    verifyToken(tok).then(function (v) {
+      btn.disabled = false;
+      btn.innerHTML = oldHtml;
+      if (v.ok) {
+        state.token = tok;
+        lsSet(LS_TOKEN, tok);
+        $("tokenInput").value = "";
+        toast("Connected to the hub.", "ok");
+        startDashboard(v.devices);
+      } else {
+        errEl.textContent = v.msg;
+        errEl.className = "unlock-err"; errEl.hidden = false;
+        shake();
+        $("tokenInput").select();
       }
-      return buttons.join("");
-    }
+    });
+  });
+  function shake() {
+    var c = $("unlockCard");
+    c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake");
+  }
+  $("eyeBtn").addEventListener("click", function () {
+    var inp = $("tokenInput");
+    var showIt = inp.type === "password";
+    inp.type = showIt ? "text" : "password";
+    this.setAttribute("aria-pressed", showIt ? "true" : "false");
+    this.setAttribute("aria-label", showIt ? "Hide token" : "Show token");
+  });
+  $("lockBtn").addEventListener("click", function () {
+    authLost("Hub locked. The token was removed from this browser.", "info");
+  });
 
-    function makeCmdBtn(deviceId, label, action, params) {
-      const data = escapeHtml(JSON.stringify({ device_id: deviceId, action, params }));
-      return '<button data-cmd="' + data + '">' + escapeHtml(label) + '</button>';
-    }
+  function startDashboard(devices) {
+    state.started = true;
+    show("dash");
+    if (!$("chatLog").children.length) { greet(); }
+    renderHealth();
+    if (devices) { state.devices = devices; renderDevices(); } else { loadDevices(); }
+    loadAudit();
+    connectWS();
+    clearInterval(state.pollTimer);
+    state.pollTimer = setInterval(function () {
+      if (state.started && !document.hidden) { loadDevices(); }
+    }, 15000);
+  }
 
-    function appendUserMessage(text) {
-      const div = document.createElement("div");
-      div.className = "msg user";
-      div.textContent = text;
-      chatLog.appendChild(div);
-      chatLog.scrollTop = chatLog.scrollHeight;
-    }
+  /* ---------------- data loaders ---------------- */
+  function loadDevices() {
+    if (!state.started) { return Promise.resolve(); }
+    return api("/api/devices").then(function (r) {
+      if (r.status === 200 && r.data.ok) { state.devices = r.data.devices || []; renderDevices(); }
+    }).catch(function () {});
+  }
+  function refreshHealth() {
+    return api("/api/health", { token: "", noAuthRedirect: true }).then(function (r) {
+      if (r.data && r.data.ok) { state.health = r.data; renderHealth(); }
+    }).catch(function () {});
+  }
+  function loadAudit() {
+    if (!state.started) { return; }
+    api("/api/audit?limit=50").then(function (r) {
+      if (r.status === 200 && r.data.ok) { renderAudit(r.data.entries || []); }
+    }).catch(function () {});
+  }
+  function loadAuditSoon() {
+    clearTimeout(state.auditTimer);
+    state.auditTimer = setTimeout(loadAudit, 400);
+  }
 
-    function appendBotMessage(text, toolCalls) {
-      const div = document.createElement("div");
-      div.className = "msg bot";
-      div.textContent = text;
-      if (toolCalls && toolCalls.length) {
-        const trace = document.createElement("div");
-        trace.className = "tool-trace";
-        trace.textContent = toolCalls.map(t =>
-          "tool: " + t.tool + "(" + JSON.stringify(t.arguments || {}) + ") => " + JSON.stringify(t.result)
-        ).join("\n");
-        div.appendChild(trace);
+  /* ---------------- events websocket ---------------- */
+  function connectWS() {
+    var gen = ++state.wsGen;
+    if (state.ws) { try { state.ws.onclose = null; state.ws.close(); } catch (e) {} state.ws = null; }
+    if (!state.started) { return; }
+    var proto = location.protocol === "https:" ? "wss://" : "ws://";
+    var url = proto + location.host + "/ws/events" + (state.token ? "?token=" + encodeURIComponent(state.token) : "");
+    var ws;
+    state.wsOpened = false;
+    setConn("connecting");
+    try { ws = new WebSocket(url); } catch (e) { scheduleWS(gen); return; }
+    state.ws = ws;
+    ws.onopen = function () {
+      if (gen !== state.wsGen) { return; }
+      state.wsOpened = true;
+      state.wsRetry = 0;
+      setConn("live");
+    };
+    ws.onmessage = function (evt) {
+      if (gen !== state.wsGen) { return; }
+      var p;
+      try { p = JSON.parse(evt.data); } catch (e) { return; }
+      handleEvent(p);
+    };
+    ws.onclose = function (ev) {
+      if (gen !== state.wsGen) { return; }
+      state.ws = null;
+      if (ev.code === 4401) { authLost("The live feed rejected your token. Paste a valid IOT_HUB_TOKEN.", "err"); return; }
+      setConn("offline");
+      if (!state.wsOpened) {
+        api("/api/devices").then(function (r) {
+          if (r.status === 200 && r.data.ok) { state.devices = r.data.devices || []; renderDevices(); }
+        }).catch(function () {});
       }
-      chatLog.appendChild(div);
-      chatLog.scrollTop = chatLog.scrollHeight;
+      scheduleWS(gen);
+    };
+  }
+  function scheduleWS(gen) {
+    if (!state.started) { return; }
+    var delay = Math.min(30000, 1000 * Math.pow(2, state.wsRetry++));
+    setTimeout(function () { if (gen === state.wsGen && state.started) { connectWS(); } }, delay);
+  }
+  function handleEvent(p) {
+    if (!p || !p.event) { return; }
+    if (p.event === "snapshot" && Array.isArray(p.devices)) {
+      state.devices = p.devices; renderDevices();
+    } else if (p.event === "device_online" || p.event === "device_offline" || p.event === "telemetry" || p.event === "device_state") {
+      var prev = findDev(p.device && p.device.device_id);
+      upsertDevice(p.device);
+      if (p.event === "device_online" && (!prev || !prev.online)) { pushEvent("online", (p.device.name || p.device.device_id) + " came online", p.device.device_id); }
+      if (p.event === "device_offline") { pushEvent("offline", (p.device.name || p.device.device_id) + " went offline", p.device.device_id); }
+    } else if (p.event === "command_result") {
+      var res = p.result || {};
+      pushEvent("cmd", (res.device_id || "?") + "." + (p.action || "?") + " " + (res.ok ? "OK" : "FAIL") + (res.error ? " - " + res.error : "") + " [" + (p.source || "?") + "]", res.device_id, res.ok);
+      loadAuditSoon();
     }
+  }
+  function pushEvent(kind, text, dev, ok) {
+    state.events.unshift({ kind: kind, text: text, at: new Date().toISOString(), ok: ok });
+    if (state.events.length > 60) { state.events.length = 60; }
+    var labels = { online: "ONLINE", offline: "OFFLINE", cmd: "CMD" };
+    $("evCount").textContent = String(state.events.length);
+    $("eventLog").innerHTML = state.events.map(function (e) {
+      return '<div class="audit-line' + (e.ok === false ? " fail" : "") + '"><span class="ev-kind k-' + esc(e.kind) + '">' + esc(labels[e.kind] || e.kind) + '</span>'
+        + '<span class="a-time">' + esc(timeStr(e.at)) + '</span><span class="a-cmd">' + esc(e.text) + '</span></div>';
+    }).join("");
+  }
 
-    async function sendChat(text) {
-      if (!text.trim()) return;
-      appendUserMessage(text);
-      chatInput.value = "";
-      try {
-        const res = await apiFetch("/api/chat", {
-          method: "POST",
-          body: JSON.stringify({
-            message: text,
-            history: state.history,
-            force_local: forceLocalChk.checked
-          })
-        });
-        if (!res.ok) {
-          appendBotMessage("Error: " + (res.error || "request failed"));
-          return;
-        }
-        state.history.push({ role: "user", content: text });
-        state.history.push({ role: "assistant", content: res.reply });
-        if (state.history.length > 20) state.history = state.history.slice(-20);
-        appendBotMessage(res.reply, res.tool_calls || []);
-        await loadDevices();
-        await loadAudit();
-      } catch (err) {
-        appendBotMessage("Network error: " + String(err));
-      }
-    }
-
-    function connectEventsSocket() {
-      if (state.ws) {
-        try { state.ws.close(); } catch (_) {}
-      }
-      const proto = location.protocol === "https:" ? "wss://" : "ws://";
-      const qs = state.token ? "?token=" + encodeURIComponent(state.token) : "";
-      const ws = new WebSocket(proto + location.host + "/ws/events" + qs);
-      state.ws = ws;
-
-      ws.onopen = () => {
-        wsDot.classList.remove("off");
-      };
-      ws.onclose = () => {
-        wsDot.classList.add("off");
-        setTimeout(connectEventsSocket, 3000);
-      };
-      ws.onmessage = (evt) => {
-        try {
-          const payload = JSON.parse(evt.data);
-          if (payload.event === "snapshot" && Array.isArray(payload.devices)) {
-            state.devices = payload.devices;
-            renderDevices();
-          } else if (["device_online", "device_offline", "telemetry", "device_state"].includes(payload.event)) {
-            upsertDevice(payload.device);
-          } else if (payload.event === "command_result") {
-            loadAudit();
-          }
-        } catch (_) {}
-      };
-    }
-
-    function upsertDevice(dev) {
-      if (!dev || !dev.device_id) return;
-      const idx = state.devices.findIndex(d => d.device_id === dev.device_id);
-      if (idx >= 0) state.devices[idx] = dev;
-      else state.devices.push(dev);
+  /* ---------------- devices ---------------- */
+  function findDev(id) {
+    for (var i = 0; i < state.devices.length; i++) { if (state.devices[i].device_id === id) { return state.devices[i]; } }
+    return null;
+  }
+  function capOf(dev, action) {
+    var caps = dev.capabilities || [];
+    for (var i = 0; i < caps.length; i++) { if (caps[i].action === action) { return caps[i]; } }
+    return null;
+  }
+  function optionsOf(spec, dmin, dmax) {
+    var out = [], i;
+    if (spec && Array.isArray(spec.choices) && spec.choices.length) { return spec.choices.slice(0, 64); }
+    var mn = Math.round(num(spec && spec.min_value, dmin));
+    var mx = Math.round(num(spec && spec.max_value, dmax));
+    if (mx < mn) { mx = mn; }
+    if (mx - mn > 63) { mx = mn + 63; }
+    for (i = mn; i <= mx; i++) { out.push(i); }
+    return out;
+  }
+  function upsertDevice(dev) {
+    if (!dev || !dev.device_id) { return; }
+    var idx = -1;
+    for (var i = 0; i < state.devices.length; i++) { if (state.devices[i].device_id === dev.device_id) { idx = i; break; } }
+    if (idx >= 0) {
+      var wasOnline = state.devices[idx].online;
+      state.devices[idx] = dev;
+      updateCounts();
+      if (wasOnline !== dev.online) { renderDevices(); } else { queueCard(dev.device_id); }
+    } else {
+      state.devices.push(dev);
       renderDevices();
     }
+  }
 
-    chatForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      sendChat(chatInput.value);
+  function renderDevices() {
+    updateCounts();
+    var grid = $("deviceGrid");
+    if (!state.devices.length) {
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1">' + svg("i-chip", 40)
+        + '<h3>No devices yet</h3><p>Flash an ESP8266 / ESP32 sketch, start the Raspberry Pi agent, or run the simulator to see live hardware here.</p>'
+        + '<button class="btn btn-yellow" type="button" data-open-guide>' + svg("i-plus", 16) + 'How to connect a device</button></div>';
+      state.dirty = {};
+      return;
+    }
+    if (interactionLocked(null)) {
+      state.devices.forEach(function (d) { state.dirty[d.device_id] = true; });
+      state.dirty.__all = true;
+      scheduleFlush();
+      return;
+    }
+    var sorted = state.devices.slice().sort(function (a, b) {
+      if (a.online !== b.online) { return a.online ? -1 : 1; }
+      return String(a.device_id).localeCompare(String(b.device_id));
+    });
+    grid.innerHTML = sorted.map(cardHtml).join("");
+    state.dirty = {};
+  }
+
+  function interactionLocked(id) {
+    if (state.pointerDown) { return true; }
+    var a = document.activeElement;
+    if (a && (a.type === "range" || a.tagName === "SELECT")) {
+      var card = a.closest ? a.closest(".device-card") : null;
+      if (card && (id === null || card.getAttribute("data-id") === id)) { return true; }
+    }
+    return false;
+  }
+  function queueCard(id) { state.dirty[id] = true; scheduleFlush(); }
+  function scheduleFlush() {
+    clearTimeout(state.flushTimer);
+    state.flushTimer = setTimeout(flushDirty, 60);
+  }
+  function flushDirty() {
+    if (state.dirty.__all) {
+      if (interactionLocked(null)) { state.flushTimer = setTimeout(flushDirty, 400); return; }
+      renderDevices(); return;
+    }
+    var again = false;
+    Object.keys(state.dirty).forEach(function (id) {
+      if (interactionLocked(id)) { again = true; return; }
+      delete state.dirty[id];
+      renderCard(id);
+    });
+    if (again) { state.flushTimer = setTimeout(flushDirty, 400); }
+  }
+  function renderCard(id) {
+    var dev = findDev(id);
+    var grid = $("deviceGrid");
+    var old = null, cards = grid.querySelectorAll(".device-card");
+    for (var i = 0; i < cards.length; i++) { if (cards[i].getAttribute("data-id") === id) { old = cards[i]; break; } }
+    if (!dev || !old) { renderDevices(); return; }
+    var tpl = document.createElement("template");
+    tpl.innerHTML = cardHtml(dev);
+    old.parentNode.replaceChild(tpl.content.firstElementChild, old);
+  }
+
+  function boardIcoClass(b) { return "b-" + String(b || "custom").replace(/[^a-z0-9_]/gi, ""); }
+
+  function cardHtml(dev) {
+    var id = dev.device_id;
+    var online = !!dev.online;
+    var busy = !!state.pending[id];
+    var dis = (!online || busy) ? " disabled" : "";
+    var h = [];
+    h.push('<article class="device-card' + (online ? "" : " is-offline") + '" data-id="' + esc(id) + '" aria-label="' + esc(dev.name || id) + '">');
+    h.push('<div class="dc-head"><span class="dc-ico ' + boardIcoClass(dev.board_type) + '">' + svg("i-chip", 24) + '</span>'
+      + '<div class="dc-title"><h3>' + esc(dev.name || id) + '</h3><div class="dc-meta">' + esc(id) + ' / ' + esc(dev.board_type || "custom") + ' / ' + esc(dev.transport || "?") + '</div></div>'
+      + '<span class="badge ' + (online ? "on" : "off") + '">' + (online ? "ONLINE" : "OFFLINE") + '</span></div>');
+    if (dev.tags && dev.tags.length) {
+      h.push('<div class="chips">' + dev.tags.map(function (t) { return '<span class="chip">#' + esc(t) + '</span>'; }).join("") + '</div>');
+    }
+    if (!online) {
+      h.push('<div class="offline-note">' + svg("i-warn", 16) + '<span>Device offline - controls are disabled until it reconnects. Last seen ' + esc(ago(dev.last_seen)) + '.</span></div>');
+    }
+
+    var st = dev.state || {};
+    var ctl = [];
+    var caps = dev.capabilities || [];
+
+    var relay = capOf(dev, "relay_set");
+    if (relay) {
+      var rp = relay.params || {};
+      var chans = rp.channel ? optionsOf(rp.channel, 1, 4) : [null];
+      var tiles = chans.map(function (ch) {
+        var key = ch === null ? "relay" : "relay_" + ch;
+        var v = st[key];
+        var isOn = truthy(v);
+        var lbl = known(v) ? (isOn ? "ON" : "OFF") : "--";
+        return '<button type="button" class="relay' + (state.pending[id] === "relay_set:" + ch ? " busy" : "") + '" data-act="relay" data-ch="' + esc(ch === null ? "" : ch) + '" data-cur="' + (known(v) ? (isOn ? "on" : "off") : "") + '" aria-pressed="' + (isOn ? "true" : "false") + '"'
+          + ' aria-label="Relay ' + esc(ch === null ? "" : ch) + ' is ' + lbl + '. Toggle"' + dis + '>'
+          + '<span class="r-ch">' + (ch === null ? "RELAY" : "CH " + esc(ch)) + '</span><span class="r-st">' + lbl + '</span><span class="r-sw" aria-hidden="true"></span></button>';
+      }).join("");
+      var rc = chans.length <= 4 ? String(chans.length) : "many";
+      ctl.push('<div class="ctl" data-cap="relay_set"><div class="ctl-label"><span>Relays' + (relay.dangerous ? " (guarded)" : "") + '</span><span class="hint">tap to toggle</span></div><div class="relay-grid" data-count="' + rc + '">' + tiles + '</div></div>');
+    }
+
+    var pwm = capOf(dev, "pwm_set");
+    if (pwm) {
+      var pp = pwm.params || {};
+      var tKey = pp.channel ? "channel" : (pp.pin ? "pin" : "");
+      var targets = tKey ? optionsOf(pp[tKey], 1, 1) : [];
+      var tDraft = state.drafts[id + "|pwmT"];
+      var target = targets.length ? (targets.indexOf(tDraft) >= 0 ? tDraft : targets[0]) : null;
+      var vmin = Math.round(num(pp.value && pp.value.min_value, 0));
+      var vmax = Math.round(num(pp.value && pp.value.max_value, 255));
+      var cur = target !== null ? st["pwm_" + target] : st.pwm;
+      var draft = state.drafts[id + "|pwm|" + target];
+      var val = known(draft) ? draft : (known(cur) ? num(cur, vmin) : vmin);
+      var sel = "";
+      if (targets.length > 1) {
+        sel = '<select class="select" data-role="pwm-target" aria-label="PWM ' + esc(tKey) + '"' + (!online ? " disabled" : "") + '>' + targets.map(function (t) {
+          return '<option value="' + esc(t) + '"' + (t === target ? " selected" : "") + '>' + esc(tKey) + " " + esc(t) + '</option>';
+        }).join("") + '</select>';
+      }
+      var pct = vmax > vmin ? Math.round((val - vmin) / (vmax - vmin) * 100) : 0;
+      ctl.push('<div class="ctl" data-cap="pwm_set" data-tkey="' + esc(tKey) + '" data-target="' + esc(target === null ? "" : target) + '">'
+        + '<div class="ctl-label"><span>PWM' + (target !== null && targets.length === 1 ? " " + esc(tKey) + " " + esc(target) : "") + '</span><span class="hint">now: ' + esc(known(cur) ? fmtVal(cur) : "--") + '</span></div>'
+        + (sel ? '<div class="ctl-row" style="margin-bottom:.45rem">' + sel + '</div>' : "")
+        + '<div class="pwm-row"><input type="range" data-role="pwm-range" min="' + vmin + '" max="' + vmax + '" step="1" value="' + esc(val) + '" aria-label="PWM value"' + (!online ? " disabled" : "") + '>'
+        + '<output class="pwm-out" data-role="pwm-out">' + esc(val) + ' (' + pct + '%)</output>'
+        + '<button type="button" class="btn btn-sm btn-yellow" data-act="pwm"' + dis + '>Apply</button></div>'
+        + '<div class="ctl-row" style="margin-top:.45rem"><button type="button" class="btn btn-sm" data-act="pwm-preset" data-v="' + vmin + '"' + dis + '>Off</button>'
+        + '<button type="button" class="btn btn-sm" data-act="pwm-preset" data-v="' + Math.round((vmin + vmax) / 2) + '"' + dis + '>50%</button>'
+        + '<button type="button" class="btn btn-sm" data-act="pwm-preset" data-v="' + vmax + '"' + dis + '>Max</button></div></div>');
+    }
+
+    var led = capOf(dev, "led_set");
+    if (led) {
+      var lv = known(st.led) ? st.led : st.led_state;
+      ctl.push('<div class="ctl" data-cap="led_set"><div class="ctl-label"><span>LED</span><span class="state-chip' + (truthy(lv) ? " hi" : "") + '">' + (known(lv) ? (truthy(lv) ? "ON" : "OFF") : "--") + '</span></div>'
+        + '<div class="ctl-row"><button type="button" class="btn btn-sm btn-yellow" data-act="led" data-state="on"' + dis + '>LED ON</button>'
+        + '<button type="button" class="btn btn-sm" data-act="led" data-state="off"' + dis + '>LED OFF</button></div></div>');
+    }
+
+    ["gpio_write", "digital_write"].forEach(function (action) {
+      var g = capOf(dev, action);
+      if (!g) { return; }
+      var gp = g.params || {};
+      var pins = optionsOf(gp.pin, 2, 13);
+      var pDraft = state.drafts[id + "|" + action];
+      var pin = pins.indexOf(pDraft) >= 0 ? pDraft : pins[0];
+      var gv = st["gpio_" + pin];
+      if (!known(gv)) { gv = st["pin_" + pin]; }
+      var gsel = '<select class="select" data-role="gpio-pin" data-action="' + esc(action) + '" aria-label="GPIO pin"' + (!online ? " disabled" : "") + '>' + pins.map(function (p) {
+        return '<option value="' + esc(p) + '"' + (p === pin ? " selected" : "") + '>pin ' + esc(p) + '</option>';
+      }).join("") + '</select>';
+      ctl.push('<div class="ctl" data-cap="' + esc(action) + '"><div class="ctl-label"><span>GPIO (' + esc(action) + ')</span><span class="state-chip' + (truthy(gv) ? " hi" : "") + '">' + (known(gv) ? (truthy(gv) ? "HIGH" : "LOW") : "--") + '</span></div>'
+        + '<div class="ctl-row">' + gsel
+        + '<button type="button" class="btn btn-sm btn-yellow" data-act="gpio" data-action="' + esc(action) + '" data-val="1"' + dis + '>HIGH</button>'
+        + '<button type="button" class="btn btn-sm" data-act="gpio" data-action="' + esc(action) + '" data-val="0"' + dis + '>LOW</button></div></div>');
     });
 
-    document.querySelectorAll(".quick-prompts button").forEach(btn => {
-      btn.addEventListener("click", () => sendChat(btn.getAttribute("data-prompt")));
+    var extra = [];
+    if (capOf(dev, "read_sensors")) {
+      extra.push('<button type="button" class="btn btn-sm btn-teal" data-act="sensors"' + dis + '>' + svg("i-refresh", 14) + 'Read Sensors</button>');
+    }
+    caps.forEach(function (c) {
+      if (KNOWN.indexOf(c.action) >= 0) { return; }
+      var params = c.params || {};
+      var needs = Object.keys(params).some(function (k) { return params[k] && params[k].required !== false; });
+      if (needs) {
+        extra.push('<span class="chip" title="' + esc(c.description || "") + '">' + esc(c.action) + ' (via AI chat)</span>');
+      } else {
+        extra.push('<button type="button" class="btn btn-sm" data-act="generic" data-action="' + esc(c.action) + '" title="' + esc(c.description || "") + '"' + dis + '>' + esc(c.action) + '</button>');
+      }
     });
+    if (extra.length) { ctl.push('<div class="ctl"><div class="ctl-label"><span>Actions</span></div><div class="ctl-row">' + extra.join("") + '</div></div>'); }
+    if (ctl.length) { h.push('<div class="controls">' + ctl.join("") + '</div>'); }
+    else { h.push('<div class="offline-note"><span>This device registered no controllable capabilities.</span></div>'); }
 
-    document.getElementById("saveTokenBtn").addEventListener("click", () => {
-      state.token = tokenInput.value.trim();
-      localStorage.setItem("iot_hub_token", state.token);
-      loadHealth();
-      loadDevices();
-      loadAudit();
-      connectEventsSocket();
+    var skeys = Object.keys(st);
+    if (skeys.length) {
+      h.push('<div><p class="dc-section-title">Live state</p><div class="state-strip">' + skeys.map(function (k) {
+        var v = st[k];
+        var active = truthy(v) || (typeof v === "number" && v > 0);
+        return '<span class="state-chip' + (active ? " hi" : "") + '">' + esc(k) + "=" + esc(fmtVal(v)) + "</span>";
+      }).join("") + "</div></div>");
+    }
+    var tel = dev.telemetry || {};
+    var tkeys = Object.keys(tel);
+    if (tkeys.length) {
+      h.push('<div><p class="dc-section-title">Live telemetry</p><dl class="kv">' + tkeys.map(function (k) {
+        return '<div><dt>' + esc(k) + '</dt><dd>' + esc(fmtVal(tel[k])) + '</dd></div>';
+      }).join("") + '</dl></div>');
+    }
+
+    var res = state.results[id];
+    if (busy) {
+      h.push('<div class="dc-result busy" role="status"><div class="res-head">Sending ' + esc(String(state.pending[id]).split(":")[0]) + '...</div></div>');
+    } else if (res) {
+      h.push('<div class="dc-result ' + (res.ok ? "ok" : "fail") + '" role="status"><div class="res-head">' + esc(res.title) + '</div>'
+        + (res.data ? '<pre class="json">' + esc(pretty(res.data)) + '</pre>' : "") + '</div>');
+    }
+    h.push('<div class="dc-foot">last seen ' + esc(ago(dev.last_seen)) + (dev.connected_at ? ' / connected ' + esc(timeStr(dev.connected_at)) : "") + '</div>');
+    h.push('</article>');
+    return h.join("");
+  }
+
+  function sendCommand(id, action, params, pendKey) {
+    var dev = findDev(id);
+    if (!dev) { return; }
+    if (!dev.online) { toast((dev.name || id) + " is offline. Command not sent.", "err"); return; }
+    if (state.pending[id]) { return; }
+    var cap = capOf(dev, action);
+    var confirmFlag = false;
+    if (cap && cap.dangerous) {
+      if (!window.confirm('"' + action + '" is marked DANGEROUS on ' + (dev.name || id) + ". Send it anyway?")) { return; }
+      confirmFlag = true;
+    }
+    state.pending[id] = pendKey || action;
+    renderCard(id);
+    api("/api/devices/" + encodeURIComponent(id) + "/command", { method: "POST", body: { action: action, params: params, confirm: confirmFlag } })
+      .then(function (r) {
+        var d = r.data || {};
+        var ok = r.status === 200 && d.ok === true;
+        var lat = known(d.latency_ms) ? " in " + Math.round(d.latency_ms) + " ms" : "";
+        var title = ok ? ("OK: " + action + lat) : ("FAILED: " + action + " - " + (d.error || ("HTTP " + r.status)));
+        var data = d.data && Object.keys(d.data).length ? d.data : null;
+        var showData = action === "read_sensors" || !ok || KNOWN.indexOf(action) < 0;
+        state.results[id] = { ok: ok, title: title, data: showData ? data : null };
+        if (ok && d.data && d.data.state && typeof d.data.state === "object") {
+          var dv = findDev(id);
+          if (dv) { dv.state = Object.assign({}, dv.state || {}, d.data.state); }
+        }
+        if (ok && action === "pwm_set") {
+          Object.keys(state.drafts).forEach(function (k) { if (k.indexOf(id + "|pwm|") === 0) { delete state.drafts[k]; } });
+        }
+        toast((dev.name || id) + ": " + title, ok ? "ok" : "err");
+      })
+      .catch(function (err) {
+        state.results[id] = { ok: false, title: "Network error: " + (err && err.message ? err.message : "request failed"), data: null };
+        toast("Network error sending " + action, "err");
+      })
+      .then(function () {
+        delete state.pending[id];
+        renderCard(id);
+        refreshDevice(id);
+        loadAuditSoon();
+      });
+  }
+  function refreshDevice(id) {
+    api("/api/devices/" + encodeURIComponent(id)).then(function (r) {
+      if (r.status === 200 && r.data.ok && r.data.device) { upsertDevice(r.data.device); }
+    }).catch(function () {});
+  }
+
+  function parseOpt(v) {
+    if (v === "" || v === null || v === undefined) { return null; }
+    var n = Number(v);
+    return isFinite(n) && String(n) === String(v) ? n : v;
+  }
+
+  $("deviceGrid").addEventListener("click", function (ev) {
+    var btn = ev.target.closest ? ev.target.closest("button[data-act]") : null;
+    if (!btn || btn.disabled) { return; }
+    var card = btn.closest(".device-card");
+    if (!card) { return; }
+    var id = card.getAttribute("data-id");
+    var act = btn.getAttribute("data-act");
+    var ctlEl = btn.closest(".ctl");
+    if (act === "relay") {
+      var ch = parseOpt(btn.getAttribute("data-ch"));
+      var cur = btn.getAttribute("data-cur");
+      var next = cur === "on" ? "off" : (cur === "off" ? "on" : "toggle");
+      var p = { state: next };
+      if (ch !== null) { p.channel = ch; }
+      sendCommand(id, "relay_set", p, "relay_set:" + ch);
+    } else if (act === "pwm" || act === "pwm-preset") {
+      var range = ctlEl.querySelector('[data-role="pwm-range"]');
+      var value = act === "pwm-preset" ? Math.round(num(btn.getAttribute("data-v"), 0)) : Math.round(num(range.value, 0));
+      var tkey = ctlEl.getAttribute("data-tkey");
+      var target = parseOpt(ctlEl.getAttribute("data-target"));
+      var pp = { value: value };
+      if (tkey && target !== null) { pp[tkey] = target; }
+      state.drafts[id + "|pwm|" + target] = value;
+      sendCommand(id, "pwm_set", pp, "pwm_set");
+    } else if (act === "led") {
+      sendCommand(id, "led_set", { state: btn.getAttribute("data-state") }, "led_set");
+    } else if (act === "gpio") {
+      var action = btn.getAttribute("data-action");
+      var selEl = ctlEl.querySelector('[data-role="gpio-pin"]');
+      var pin = parseOpt(selEl ? selEl.value : "");
+      sendCommand(id, action, { pin: pin, value: Number(btn.getAttribute("data-val")) }, action);
+    } else if (act === "sensors") {
+      sendCommand(id, "read_sensors", {}, "read_sensors");
+    } else if (act === "generic") {
+      sendCommand(id, btn.getAttribute("data-action"), {}, btn.getAttribute("data-action"));
+    }
+  });
+  function syncPwmRange(t) {
+    var card = t.closest(".device-card"), ctlEl = t.closest(".ctl");
+    var id = card.getAttribute("data-id");
+    var target = parseOpt(ctlEl.getAttribute("data-target"));
+    var v = Math.round(num(t.value, 0));
+    var mn = num(t.min, 0), mx = num(t.max, 255);
+    state.drafts[id + "|pwm|" + target] = v;
+    var out = ctlEl.querySelector('[data-role="pwm-out"]');
+    if (out) { out.textContent = v + " (" + (mx > mn ? Math.round((v - mn) / (mx - mn) * 100) : 0) + "%)"; }
+  }
+  $("deviceGrid").addEventListener("input", function (ev) {
+    var t = ev.target;
+    if (t.getAttribute && t.getAttribute("data-role") === "pwm-range") { syncPwmRange(t); }
+  });
+  $("deviceGrid").addEventListener("change", function (ev) {
+    var t = ev.target;
+    var role = t.getAttribute && t.getAttribute("data-role");
+    if (role === "pwm-range") { syncPwmRange(t); return; }
+    if (role !== "pwm-target" && role !== "gpio-pin") { return; }
+    var card = t.closest(".device-card");
+    var id = card.getAttribute("data-id");
+    var v = parseOpt(t.value);
+    if (role === "pwm-target") { state.drafts[id + "|pwmT"] = v; }
+    else { state.drafts[id + "|" + t.getAttribute("data-action")] = v; }
+    t.blur();
+    renderCard(id);
+  });
+  document.addEventListener("pointerdown", function () { state.pointerDown = true; }, true);
+  document.addEventListener("pointerup", function () { state.pointerDown = false; }, true);
+  document.addEventListener("pointercancel", function () { state.pointerDown = false; }, true);
+
+  /* ---------------- audit ---------------- */
+  function renderAudit(entries) {
+    $("auditCount").textContent = String(entries.length);
+    if (!entries.length) { $("auditLog").innerHTML = '<div class="log-empty">No commands logged yet.</div>'; return; }
+    $("auditLog").innerHTML = entries.map(function (e) {
+      var params = "";
+      try { params = JSON.stringify(e.params || {}); } catch (x) { params = "{}"; }
+      return '<div class="audit-line' + (e.ok ? "" : " fail") + '">'
+        + '<span class="a-badge">' + (e.ok ? "OK" : "FAIL") + '</span>'
+        + '<span class="a-time" title="' + esc(e.timestamp) + '">' + esc(timeStr(e.timestamp)) + '</span>'
+        + '<span class="a-src">' + esc(e.source) + '</span>'
+        + '<code class="a-cmd">' + esc(e.device_id) + '.' + esc(e.action) + '(' + esc(params) + ')</code>'
+        + (e.detail && e.detail !== "ok" ? '<span class="a-detail">' + esc(e.detail) + '</span>' : "")
+        + '</div>';
+    }).join("");
+  }
+  $("reloadAudit").addEventListener("click", loadAudit);
+  $("refreshBtn").addEventListener("click", function () {
+    if (!state.started) { boot(); return; }
+    refreshHealth(); loadDevices(); loadAudit();
+    if (!state.ws) { state.wsRetry = 0; connectWS(); }
+    toast("Refreshed.", "info");
+  });
+
+  /* ---------------- markdown ---------------- */
+  function mdInline(s) {
+    return s
+      .replace(/\*\*([^*]+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/__([^_]+?)__/g, "<strong>$1</strong>")
+      .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,:;!?]|$)/g, "$1<em>$2</em>")
+      .replace(/~~([^~]+?)~~/g, "<del>$1</del>");
+  }
+  function renderMarkdown(src) {
+    var blocks = [], inl = [];
+    var s = esc(String(src || "").replace(/\r\n?/g, "\n"));
+    s = s.replace(/```[a-zA-Z0-9_+-]*[ \t]*\n?([\s\S]*?)```/g, function (m, code) {
+      blocks.push('<pre class="md-pre"><code>' + code.replace(/\n$/, "") + "</code></pre>");
+      return "\n@@CB" + (blocks.length - 1) + "@@\n";
     });
-
-    document.getElementById("refreshBtn").addEventListener("click", () => {
-      loadHealth();
-      loadDevices();
-      loadAudit();
+    s = s.replace(/`([^`\n]+)`/g, function (m, c) { inl.push("<code>" + c + "</code>"); return "@@IC" + (inl.length - 1) + "@@"; });
+    var lines = s.split("\n"), out = [], para = [], list = null, table = null;
+    function flushPara() { if (para.length) { out.push("<p>" + mdInline(para.join("<br>")) + "</p>"); para = []; } }
+    function flushList() {
+      if (list) { out.push("<" + list.type + ">" + list.items.map(function (i) { return "<li>" + mdInline(i) + "</li>"; }).join("") + "</" + list.type + ">"); list = null; }
+    }
+    function flushTable() {
+      if (!table) { return; }
+      var rows = table.filter(function (r) { return !/^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/.test(r); });
+      var cells = function (r) { return r.replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) { return mdInline(c.trim()); }); };
+      var html = '<div class="md-table-wrap"><table>';
+      rows.forEach(function (r, i) {
+        var tag = i === 0 && table.length > 1 ? "th" : "td";
+        html += "<tr>" + cells(r).map(function (c) { return "<" + tag + ">" + c + "</" + tag + ">"; }).join("") + "</tr>";
+      });
+      out.push(html + "</table></div>");
+      table = null;
+    }
+    function flushAll() { flushPara(); flushList(); flushTable(); }
+    lines.forEach(function (line) {
+      var t = line.trim(), m;
+      if (!t) { flushAll(); return; }
+      if ((m = t.match(/^@@CB(\d+)@@$/))) { flushAll(); out.push(blocks[Number(m[1])]); return; }
+      if (/^\|.*\|$/.test(t)) { flushPara(); flushList(); (table = table || []).push(t); return; }
+      flushTable();
+      if ((m = t.match(/^#{1,6}\s+(.*)$/))) { flushPara(); flushList(); out.push('<h4 class="md-h">' + mdInline(m[1]) + "</h4>"); return; }
+      if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)) { flushPara(); flushList(); out.push("<hr>"); return; }
+      if ((m = t.match(/^[-*+]\s+(.*)$/))) { flushPara(); if (!list || list.type !== "ul") { flushList(); list = { type: "ul", items: [] }; } list.items.push(m[1]); return; }
+      if ((m = t.match(/^\d+[.)]\s+(.*)$/))) { flushPara(); if (!list || list.type !== "ol") { flushList(); list = { type: "ol", items: [] }; } list.items.push(m[1]); return; }
+      if (list && /^\s{2,}/.test(line)) { list.items[list.items.length - 1] += " " + t; return; }
+      flushList();
+      para.push(t);
     });
+    flushAll();
+    return out.join("").replace(/@@IC(\d+)@@/g, function (m, i) { return inl[Number(i)] || ""; });
+  }
 
-    document.getElementById("reloadAuditBtn").addEventListener("click", loadAudit);
+  /* ---------------- chat ---------------- */
+  var chatLog = $("chatLog");
+  function scrollToMsg(el) {
+    if (el.offsetHeight > chatLog.clientHeight - 16) { chatLog.scrollTop = Math.max(0, el.offsetTop - 12); }
+    else { chatLog.scrollTop = chatLog.scrollHeight; }
+  }
+  function greet() {
+    appendBot("Hi! I am the **MK Corporation** AI controller, wired into your IoT hub.\n\n- Ask me to **list devices** or **read sensors**\n- Toggle relays, LEDs and GPIO pins\n- Set PWM brightness, for example `set brightness 180`", [], "", false);
+  }
+  function appendUser(text) {
+    var div = document.createElement("div");
+    div.className = "msg user";
+    div.innerHTML = '<div class="msg-who">You</div>';
+    var body = document.createElement("div");
+    body.textContent = text;
+    div.appendChild(body);
+    chatLog.appendChild(div);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+  function toolDetailsHtml(calls) {
+    if (!calls || !calls.length) { return ""; }
+    var n = calls.length;
+    var body = calls.map(function (t, i) {
+      var r = t && t.result;
+      var ok = !(r && typeof r === "object" && r.ok === false);
+      return '<div class="tool-call"><div class="tc-head"><span>' + (i + 1) + ". " + esc((t && t.tool) || "tool") + '</span><span class="tc-badge ' + (ok ? "ok" : "fail") + '">' + (ok ? "OK" : "FAIL") + "</span></div>"
+        + '<div class="tc-label">arguments</div><pre class="json">' + esc(pretty((t && t.arguments) || {})) + "</pre>"
+        + '<div class="tc-label">result</div><pre class="json">' + esc(pretty(r === undefined ? null : r)) + "</pre></div>";
+    }).join("");
+    return '<details class="tool-details"><summary>' + n + " tool call" + (n === 1 ? "" : "s") + " -- click to inspect</summary><div class=\"tool-body\">" + body + "</div></details>";
+  }
+  function appendBot(text, calls, mode, isErr) {
+    var div = document.createElement("div");
+    div.className = "msg bot" + (isErr ? " err" : "");
+    var modeChip = mode ? '<span class="mode-chip">' + esc(aiShort(mode)) + "</span>" : "";
+    div.innerHTML = '<div class="msg-who">' + svg("i-bot", 14) + "MK AI" + modeChip + "</div>"
+      + '<div class="md">' + renderMarkdown(text) + "</div>" + toolDetailsHtml(calls);
+    chatLog.appendChild(div);
+    scrollToMsg(div);
+    return div;
+  }
+  function appendThinking(local) {
+    var div = document.createElement("div");
+    div.className = "msg bot";
+    div.setAttribute("aria-busy", "true");
+    var label = local ? "Local parser is working" : ("Thinking with " + aiShort(state.health && state.health.ai_mode));
+    div.innerHTML = '<div class="msg-who">' + svg("i-bot", 14) + 'MK AI</div><div class="thinking"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>' + esc(label) + '...</span><span class="think-time">0s</span></div>';
+    chatLog.appendChild(div);
+    chatLog.scrollTop = chatLog.scrollHeight;
+    var started = Date.now();
+    var timeEl = div.querySelector(".think-time");
+    div._timer = setInterval(function () { timeEl.textContent = Math.round((Date.now() - started) / 1000) + "s"; }, 1000);
+    return div;
+  }
+  function removeThinking(div) { if (div) { clearInterval(div._timer); if (div.parentNode) { div.parentNode.removeChild(div); } } }
+  function setChatBusy(b) {
+    state.chatBusy = b;
+    $("sendBtn").disabled = b;
+    $("sendBtn").setAttribute("aria-busy", b ? "true" : "false");
+    $("sendBtn").querySelector("span").textContent = b ? "Wait" : "Send";
+    var qs = $("quickPrompts").querySelectorAll("button");
+    for (var i = 0; i < qs.length; i++) { qs[i].disabled = b; }
+  }
+  function sendChat(text) {
+    text = String(text || "").trim();
+    if (!text || state.chatBusy || !state.started) { return; }
+    appendUser(text);
+    $("chatInput").value = "";
+    autosize();
+    var local = $("forceLocal").checked;
+    setChatBusy(true);
+    var thinking = appendThinking(local);
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var to = setTimeout(function () { if (ctrl) { ctrl.abort(); } }, 180000);
+    api("/api/chat", { method: "POST", body: { message: text, history: state.history.slice(-20), force_local: local }, signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) {
+        removeThinking(thinking);
+        var d = r.data || {};
+        if (r.status === 401) { return; }
+        if (r.status !== 200 || !d.ok) { appendBot("**Error:** " + (d.error || ("HTTP " + r.status)), [], "", true); return; }
+        state.history.push({ role: "user", content: text });
+        state.history.push({ role: "assistant", content: String(d.reply || "") });
+        if (state.history.length > 20) { state.history = state.history.slice(-20); }
+        appendBot(String(d.reply || "Done."), d.tool_calls || [], d.mode || "", d.mode === "error");
+        if (d.tool_calls && d.tool_calls.length) { loadDevices(); loadAuditSoon(); }
+      })
+      .catch(function (err) {
+        removeThinking(thinking);
+        if (err && err.name === "AbortError") {
+          appendBot("The AI took longer than 3 minutes, so the request was cancelled. Try again, or tick **Local parser** for instant replies.", [], "", true);
+        } else {
+          appendBot("**Network error:** " + (err && err.message ? err.message : "request failed"), [], "", true);
+        }
+      })
+      .then(function () {
+        clearTimeout(to);
+        setChatBusy(false);
+        if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) { $("chatInput").focus(); }
+      });
+  }
+  function autosize() {
+    var ta = $("chatInput");
+    ta.style.height = "auto";
+    ta.style.height = Math.min(140, ta.scrollHeight + 2) + "px";
+  }
+  $("chatInput").addEventListener("input", autosize);
+  $("chatInput").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); sendChat(this.value); }
+  });
+  $("chatForm").addEventListener("submit", function (ev) { ev.preventDefault(); sendChat($("chatInput").value); });
+  $("quickPrompts").addEventListener("click", function (ev) {
+    var b = ev.target.closest ? ev.target.closest("button[data-prompt]") : null;
+    if (b && !b.disabled) { sendChat(b.getAttribute("data-prompt")); }
+  });
+  $("clearChat").addEventListener("click", function () {
+    if (state.chatBusy) { return; }
+    chatLog.innerHTML = "";
+    state.history = [];
+    greet();
+  });
 
-    loadHealth();
-    loadDevices();
-    loadAudit();
-    connectEventsSocket();
-  </script>
+  /* ---------------- guide modal ---------------- */
+  var dlg = $("guideDlg");
+  function openGuide() {
+    if (typeof dlg.showModal === "function") { if (!dlg.open) { dlg.showModal(); } }
+    else { dlg.setAttribute("open", ""); }
+  }
+  function closeGuide() { if (typeof dlg.close === "function") { dlg.close(); } else { dlg.removeAttribute("open"); } }
+  $("guideBtn").addEventListener("click", openGuide);
+  $("guideClose").addEventListener("click", closeGuide);
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest ? ev.target.closest("[data-open-guide]") : null;
+    if (b) { openGuide(); }
+  });
+  dlg.addEventListener("click", function (ev) { if (ev.target === dlg) { closeGuide(); } });
+  var tabs = Array.prototype.slice.call(dlg.querySelectorAll('[role="tab"]'));
+  function selectTab(tab) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute("aria-controls")).hidden = !on;
+    });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { selectTab(t); });
+    t.addEventListener("keydown", function (ev) {
+      var n = null;
+      if (ev.key === "ArrowRight") { n = tabs[(i + 1) % tabs.length]; }
+      if (ev.key === "ArrowLeft") { n = tabs[(i - 1 + tabs.length) % tabs.length]; }
+      if (n) { ev.preventDefault(); selectTab(n); n.focus(); }
+    });
+  });
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) { return navigator.clipboard.writeText(text); }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      (dlg.open ? dlg : document.body).appendChild(ta); ta.select();
+      try { document.execCommand("copy") ? resolve() : reject(new Error("copy failed")); } catch (e) { reject(e); }
+      ta.parentNode.removeChild(ta);
+    });
+  }
+  dlg.addEventListener("click", function (ev) {
+    var b = ev.target.closest ? ev.target.closest("button[data-copy]") : null;
+    if (!b) { return; }
+    var src = $(b.getAttribute("data-copy"));
+    copyText(src.textContent).then(function () {
+      var old = b.textContent; b.textContent = "Copied!";
+      setTimeout(function () { b.textContent = old; }, 1400);
+    }).catch(function () { toast("Copy failed - select the text manually.", "err"); });
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && state.started) { loadDevices(); if (!state.ws) { state.wsRetry = 0; connectWS(); } }
+  });
+
+  boot();
+})();
+</script>
 </body>
 </html>
