@@ -12,7 +12,7 @@ from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, Response
+from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
@@ -28,6 +28,11 @@ from hub.security import SecurityGuard
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 WEB_INDEX = BASE_DIR / "web" / "index.html"
+FIRMWARE_TEMPLATES: dict[str, Path] = {
+    "esp8266": BASE_DIR / "devices" / "esp8266_nodemcu" / "esp8266_nodemcu.ino",
+    "esp32": BASE_DIR / "devices" / "esp32" / "esp32_client.ino",
+    "arduino": BASE_DIR / "devices" / "arduino_serial" / "arduino_serial.ino",
+}
 
 
 def _extract_token(headers: Any, query_params: Any) -> Optional[str]:
@@ -63,6 +68,16 @@ def create_app(
         if WEB_INDEX.exists():
             return HTMLResponse(WEB_INDEX.read_text(encoding="utf-8"))
         return HTMLResponse("<h1>AI-to-IoT Hub</h1><p>Dashboard file web/index.html not found.</p>")
+
+    async def get_firmware_template(request: Request) -> Response:
+        board = str(request.path_params.get("board", "")).strip().lower()
+        target = FIRMWARE_TEMPLATES.get(board)
+        if target is None or not target.exists():
+            return JSONResponse(
+                {"ok": False, "error": f"Unknown firmware board '{board}'."},
+                status_code=404,
+            )
+        return PlainTextResponse(target.read_text(encoding="utf-8"))
 
     async def health(request: Request) -> JSONResponse:
         devices = registry.list_devices()
@@ -317,6 +332,7 @@ def create_app(
     routes = [
         Route("/", index_page, methods=["GET"]),
         Route("/api/health", health, methods=["GET"]),
+        Route("/api/firmware/{board}", get_firmware_template, methods=["GET"]),
         Route("/api/devices", list_devices, methods=["GET"]),
         Route("/api/devices/{device_id}", get_device, methods=["GET"]),
         Route("/api/devices/{device_id}/command", send_command_endpoint, methods=["POST"]),

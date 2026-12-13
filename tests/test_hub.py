@@ -416,6 +416,13 @@ class TestLiveHubIntegration(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(tool_resp.status_code, 200)
                 self.assertEqual(tool_resp.json()["data"]["telemetry"]["cpu_temp_c"], 46.2)
 
+            # 3b. Firmware template download endpoint (allowlisted boards only)
+            fw_ok = await client.get("/api/firmware/esp8266")
+            self.assertEqual(fw_ok.status_code, 200)
+            self.assertIn("ESP8266WiFi.h", fw_ok.text)
+            fw_bad = await client.get("/api/firmware/nonexistent")
+            self.assertEqual(fw_bad.status_code, 404)
+
             # 4. Audit log recorded commands
             audit = await client.get("/api/audit?limit=10", headers=self.headers)
             self.assertGreaterEqual(len(audit.json()["entries"]), 2)

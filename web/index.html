@@ -37,7 +37,7 @@
     --radius: 14px;
     --font-head: "Archivo", "Hind Siliguri", system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-body: "Hind Siliguri", "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "Hind Siliguri", monospace;
     color-scheme: light;
   }
   html[data-theme="dark"] {
@@ -467,6 +467,43 @@
   .note { display: flex; gap: .55rem; align-items: flex-start; padding: .6rem .75rem; border: 2.5px solid var(--ink); border-radius: 12px; background: var(--soft); font-size: .88rem; }
   .note svg { color: var(--red); margin-top: .1rem; }
 
+  .howto-callout {
+    padding: .75rem .9rem; margin-bottom: .9rem;
+    background: var(--soft); border: 2.5px solid var(--ink); border-radius: 14px;
+    font-size: .92rem; line-height: 1.5;
+  }
+  .howto-callout b { color: var(--ink); }
+  .sketch-builder {
+    background: var(--paper); border: 2.5px solid var(--ink); border-radius: 14px;
+    padding: .85rem; margin: .6rem 0 .9rem;
+  }
+  .sb-title {
+    margin: 0 0 .55rem; font-family: var(--font-head); font-weight: 900;
+    font-size: .88rem; letter-spacing: .04em; text-transform: uppercase;
+    display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap;
+  }
+  .sb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .sb-field label {
+    display: block; font-family: var(--font-head); font-weight: 700;
+    font-size: .7rem; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: .22rem;
+  }
+  .sb-field .input { padding: .48rem .65rem; font-size: .88rem; }
+  .sb-opts { margin-top: .6rem; display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+  .sb-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .pinout-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem;
+    margin: .5rem 0 .85rem;
+  }
+  .pin-chip {
+    background: var(--paper); border: 2px solid var(--ink); border-radius: 10px;
+    padding: .35rem .55rem; font-family: var(--font-mono); font-size: .75rem; font-weight: 700;
+  }
+  .pin-chip small { display: block; font-family: var(--font-body); font-size: .72rem; color: var(--muted); font-weight: 600; }
+  .btn-lang { min-width: 44px; font-family: var(--font-head); font-weight: 900; }
+  .input::placeholder { font-family: var(--font-body); }
+  html[lang="bn"] #statAuth { font-family: var(--font-body); font-weight: 700; }
+
   /* ---------- toast ---------- */
   .toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 80; display: grid; gap: .5rem; width: min(380px, calc(100vw - 2rem)); pointer-events: none; }
   .toast {
@@ -512,6 +549,8 @@
     .quick { padding: .6rem .75rem 0; }
     .modal-body { padding: .8rem; }
     dialog.modal { width: calc(100vw - 1rem); max-height: calc(100vh - 1rem); }
+    .sb-grid { grid-template-columns: minmax(0, 1fr); }
+    .pinout-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
@@ -550,8 +589,9 @@
     <span id="aiPill" class="pill pill-ai" title="AI engine">AI: --</span>
   </div>
   <div class="top-actions">
-    <button id="guideBtn" class="btn btn-yellow" type="button" aria-haspopup="dialog"><svg width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg><span class="lbl-long">Add Device</span><span class="lbl-short">Add</span></button>
+    <button id="guideBtn" class="btn btn-yellow" type="button" aria-haspopup="dialog"><svg width="16" height="16" aria-hidden="true"><use href="#i-plus"/></svg><span class="lbl-long" data-i18n="add_device">Add Device</span><span class="lbl-short" data-i18n="add_short">Add</span></button>
     <button id="refreshBtn" class="btn" type="button"><svg width="16" height="16" aria-hidden="true"><use href="#i-refresh"/></svg><span class="lbl-long">Refresh</span><span class="lbl-short">Sync</span></button>
+    <button id="langBtn" class="btn btn-lang" type="button" aria-label="Switch to Bangla" title="Switch language (EN / BN)"><span id="langLbl">BN</span></button>
     <button id="themeBtn" class="btn" type="button" aria-label="Toggle dark mode"><svg id="themeIco" width="16" height="16" aria-hidden="true"><use href="#i-moon"/></svg><span id="themeLbl" class="lbl-long">Dark</span><span id="themeLblS" class="lbl-short">Dark</span></button>
     <button id="lockBtn" class="btn btn-ink" type="button" hidden><svg width="16" height="16" aria-hidden="true"><use href="#i-lock"/></svg><span class="lbl-long">Lock</span><span class="lbl-short">Lock</span></button>
   </div>
@@ -559,16 +599,16 @@
 
 <section class="band" aria-label="Hub status">
   <div class="band-inner">
-    <div class="stat"><div class="stat-k">Devices online</div><div class="stat-v" id="statOnline">--</div></div>
-    <div class="stat"><div class="stat-k">Registered</div><div class="stat-v" id="statTotal">--</div></div>
-    <div class="stat"><div class="stat-k">AI engine</div><div class="stat-v sm" id="statAi">--</div></div>
-    <div class="stat"><div class="stat-k">Security</div><div class="stat-v sm" id="statAuth">--</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="stat_online">Devices online</div><div class="stat-v" id="statOnline">--</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="stat_registered">Registered</div><div class="stat-v" id="statTotal">--</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="stat_ai">AI engine</div><div class="stat-v sm" id="statAi">--</div></div>
+    <div class="stat"><div class="stat-k" data-i18n="stat_security">Security</div><div class="stat-v sm" id="statAuth">--</div></div>
   </div>
 </section>
 
 <div class="banner-wrap"><div id="unreachable" class="banner" role="alert" hidden><svg width="20" height="20" aria-hidden="true"><use href="#i-warn"/></svg><span id="unreachableText">Hub unreachable. Retrying in a few seconds...</span></div></div>
 
-<div id="bootView" class="boot"><div class="spinner" aria-hidden="true"></div><div>Connecting to the MK Corporation hub...</div></div>
+<div id="bootView" class="boot"><div class="spinner" aria-hidden="true"></div><div data-i18n="boot_connecting">Connecting to the MK Corporation hub...</div></div>
 
 <section id="unlockView" class="unlock-wrap" hidden>
   <div class="unlock-card" id="unlockCard">
@@ -576,28 +616,28 @@
     <div class="unlock-top">
       <span class="lock-ico" aria-hidden="true"><svg width="34" height="34"><use href="#i-lock"/></svg></span>
       <div>
-        <h1>Unlock the Hub</h1>
-        <p>This hub is protected. Paste your <code>IOT_HUB_TOKEN</code> and press Connect to control your hardware.</p>
+        <h1 data-i18n="unlock_title">Unlock the Hub</h1>
+        <p data-i18n-html="unlock_sub">This hub is protected. Paste your <code>IOT_HUB_TOKEN</code> and press Connect to control your hardware.</p>
       </div>
     </div>
     <form id="unlockForm" autocomplete="off" novalidate>
-      <label class="field-label" for="tokenInput">Hub access token</label>
+      <label class="field-label" for="tokenInput" data-i18n="token_label">Hub access token</label>
       <div class="token-row">
         <div class="input-wrap">
           <input id="tokenInput" class="input" type="password" placeholder="Paste IOT_HUB_TOKEN here" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="unlockErr">
           <button id="eyeBtn" class="eye-btn" type="button" aria-label="Show token" aria-pressed="false"><svg width="20" height="20" aria-hidden="true"><use href="#i-eye"/></svg></button>
         </div>
-        <button id="connectBtn" class="btn btn-yellow" type="submit" style="min-height:46px"><svg width="16" height="16" aria-hidden="true"><use href="#i-plug"/></svg>Connect</button>
+        <button id="connectBtn" class="btn btn-yellow" type="submit" style="min-height:46px"><svg width="16" height="16" aria-hidden="true"><use href="#i-plug"/></svg><span data-i18n="connect_btn">Connect</span></button>
       </div>
       <div id="unlockErr" class="unlock-err" role="alert" hidden></div>
     </form>
     <ul class="unlock-hints">
-      <li>The token is the <code>IOT_HUB_TOKEN</code> environment variable set on the hub server.</li>
-      <li>It is stored only in this browser (localStorage). Use Lock to forget it.</li>
-      <li>Press Enter to connect. Nothing is requested from the hub until you do.</li>
+      <li data-i18n-html="hint_1">The token is the <code>IOT_HUB_TOKEN</code> environment variable set on the hub server.</li>
+      <li data-i18n="hint_2">It is stored only in this browser (localStorage). Use Lock to forget it.</li>
+      <li data-i18n="hint_3">Press Enter to connect. Nothing is requested from the hub until you do.</li>
     </ul>
     <div class="unlock-foot">
-      <button class="btn btn-sm" type="button" data-open-guide><svg width="14" height="14" aria-hidden="true"><use href="#i-chip"/></svg>How to connect a device</button>
+      <button class="btn btn-sm" type="button" data-open-guide><svg width="14" height="14" aria-hidden="true"><use href="#i-chip"/></svg><span data-i18n="how_connect">How to connect a device</span></button>
     </div>
   </div>
 </section>
@@ -636,20 +676,20 @@
       <form id="chatForm" class="chat-form" autocomplete="off">
         <label for="chatInput" class="sr-only">Message the AI controller</label>
         <textarea id="chatInput" rows="1" placeholder="Ask AI: turn on relay 1..."></textarea>
-        <button id="sendBtn" class="btn btn-red" type="submit"><svg width="16" height="16" aria-hidden="true"><use href="#i-send"/></svg><span>Send</span></button>
+        <button id="sendBtn" class="btn btn-red" type="submit"><svg width="16" height="16" aria-hidden="true"><use href="#i-send"/></svg><span id="sendLbl" data-i18n="send_btn">Send</span></button>
       </form>
     </section>
   </div>
 
   <section class="panel" style="margin-top:1.4rem" aria-labelledby="auditTitle">
     <div class="panel-head">
-      <h2 class="panel-title" id="auditTitle"><span class="tag pink" aria-hidden="true"><svg width="18" height="18"><use href="#i-list"/></svg></span>Audit &amp; Live Events</h2>
+      <h2 class="panel-title" id="auditTitle"><span class="tag pink" aria-hidden="true"><svg width="18" height="18"><use href="#i-list"/></svg></span><span data-i18n="audit_title">Audit &amp; Live Events</span></h2>
       <div class="head-tools"><button id="reloadAudit" class="btn btn-sm" type="button"><svg width="14" height="14" aria-hidden="true"><use href="#i-refresh"/></svg>Reload</button></div>
     </div>
     <div class="panel-body">
       <div class="audit-grid">
-        <div class="log-box" id="auditBox"><div class="log-title"><span>Command audit</span><span id="auditCount">0</span></div><div id="auditLog"><div class="log-empty">No commands logged yet.</div></div></div>
-        <div class="log-box"><div class="log-title"><span>Live feed</span><span id="evCount">0</span></div><div id="eventLog"><div class="log-empty">Waiting for live events...</div></div></div>
+        <div class="log-box" id="auditBox"><div class="log-title"><span data-i18n="cmd_audit">Command audit</span><span id="auditCount">0</span></div><div id="auditLog"><div class="log-empty" data-i18n="audit_empty">No commands logged yet.</div></div></div>
+        <div class="log-box"><div class="log-title"><span data-i18n="live_feed">Live feed</span><span id="evCount">0</span></div><div id="eventLog"><div class="log-empty" data-i18n="events_empty">Waiting for live events...</div></div></div>
       </div>
     </div>
   </section>
@@ -662,7 +702,7 @@
 
 <dialog id="guideDlg" class="modal" aria-labelledby="guideTitle">
   <div class="modal-head">
-    <h2 id="guideTitle">How to Connect a Device</h2>
+    <h2 id="guideTitle" data-i18n="guide_title">How to Connect a Device</h2>
     <button class="btn btn-sm btn-icon" type="button" id="guideClose" aria-label="Close"><svg width="16" height="16" aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>
   <div class="modal-body">
@@ -679,38 +719,76 @@
       <button class="btn tab" role="tab" type="button" id="tab-http" aria-controls="gp-http" aria-selected="false" tabindex="-1">Any device (HTTP)</button>
     </div>
 
+    <div class="howto-callout" data-i18n-html="howto_callout"><b>How devices get added:</b> You do not add ESP8266 / ESP32 via a manual form. Just download the ready <code>.ino</code> sketch below with your Wi-Fi details and upload it via <b>Arduino IDE</b>. As soon as your board connects to Wi-Fi, it auto-registers here and appears <b>ONLINE</b>!</div>
+
     <div class="guide-panel" role="tabpanel" id="gp-esp8266" aria-labelledby="tab-esp8266">
-      <h3>ESP8266 / NodeMCU (HTTPS long-polling)</h3>
+      <h3 data-i18n="esp8266_head">ESP8266 / NodeMCU (HTTPS long-polling, zero extra libraries)</h3>
+      <form class="sketch-builder" data-board="esp8266" autocomplete="off" onsubmit="return false">
+        <div class="sb-title"><span data-i18n="sb_esp8266_title">1-Click Ready Sketch Builder (.ino)</span><span class="pill" style="min-height:24px;font-size:.68rem">ESP8266</span></div>
+        <div class="sb-grid">
+          <div class="sb-field"><label for="sb8266-ssid">Wi-Fi SSID</label><input id="sb8266-ssid" class="input" type="text" placeholder="YOUR_WIFI_SSID" autocomplete="off"></div>
+          <div class="sb-field"><label for="sb8266-pass">Wi-Fi Password</label><input id="sb8266-pass" class="input" type="password" placeholder="YOUR_WIFI_PASSWORD" autocomplete="new-password"></div>
+          <div class="sb-field"><label for="sb8266-id">Device ID</label><input id="sb8266-id" class="input" type="text" value="nodemcu-livingroom"></div>
+          <div class="sb-field"><label for="sb8266-name">Device Name</label><input id="sb8266-name" class="input" type="text" value="NodeMCU Living Room Relays"></div>
+        </div>
+        <div class="sb-opts">
+          <label class="check"><input id="sb8266-tok" type="checkbox" checked><span data-i18n="sb_inc_token">Include my current IOT_HUB_TOKEN</span></label>
+          <div class="sb-actions">
+            <button class="btn btn-sm btn-yellow" type="button" data-dl-sketch="esp8266" data-i18n="sb_download">Download .ino</button>
+            <button class="btn btn-sm btn-teal" type="button" data-copy-sketch="esp8266" data-i18n="sb_copy_full">Copy Full .ino</button>
+          </div>
+        </div>
+      </form>
       <ol>
-        <li>Arduino IDE &gt; Boards Manager: install <b>esp8266 by ESP8266 Community</b>, select <b>NodeMCU 1.0 (ESP-12E Module)</b>.</li>
-        <li>Open <code>devices/esp8266_nodemcu/esp8266_nodemcu.ino</code> and edit the config block:</li>
+        <li data-i18n-html="esp8266_step1">In <b>Arduino IDE</b> &gt; Boards Manager, install <b>esp8266 by ESP8266 Community</b> and select <b>NodeMCU 1.0 (ESP-12E Module)</b>.</li>
+        <li data-i18n-html="esp8266_step2">Click <b>Download .ino</b> above (generated locally in your browser -- your Wi-Fi password is never sent to the server), open it in Arduino IDE, and click <b>Upload</b>.</li>
+        <li data-i18n-html="esp8266_step3">Power on the board. Once it joins Wi-Fi, it auto-appears in <b>Hardware Devices</b> as <b>ONLINE</b> within 5 seconds!</li>
       </ol>
-      <div class="code-box"><span class="lang">C++</span><button class="btn btn-sm btn-yellow copy" type="button" data-copy="code-esp8266">Copy</button><pre id="code-esp8266">const char* WIFI_SSID    = "YOUR_WIFI_SSID";
+      <div class="pinout-grid">
+        <div class="pin-chip">D1 (GPIO5)<small>Relay 1</small></div>
+        <div class="pin-chip">D2 (GPIO4)<small>Relay 2</small></div>
+        <div class="pin-chip">D5 (GPIO14)<small>Relay 3</small></div>
+        <div class="pin-chip">D6 (GPIO12)<small>Relay 4</small></div>
+        <div class="pin-chip">LED_BUILTIN<small>Status LED</small></div>
+        <div class="pin-chip">A0<small>Analog Sensor</small></div>
+      </div>
+      <div class="code-box"><span class="lang">C++ Config Preview</span><button class="btn btn-sm btn-yellow copy" type="button" data-copy="code-esp8266">Copy</button><pre id="code-esp8266">const char* WIFI_SSID    = "YOUR_WIFI_SSID";
 const char* WIFI_PASS    = "YOUR_WIFI_PASSWORD";
 const char* HUB_BASE_URL = "https://knpaci.duckdns.org";
 const char* HUB_TOKEN    = "YOUR_IOT_HUB_TOKEN";   // "" if auth is off
 const char* DEVICE_ID    = "nodemcu-livingroom";
 const char* DEVICE_NAME  = "NodeMCU Living Room Relays";</pre></div>
-      <ol start="3">
-        <li>Upload. The board registers itself and appears here within a few seconds with relays 1-4, onboard LED and A0 sensor.</li>
-      </ol>
     </div>
 
     <div class="guide-panel" role="tabpanel" id="gp-esp32" aria-labelledby="tab-esp32" hidden>
-      <h3>ESP32 (HTTPS long-polling)</h3>
+      <h3 data-i18n="esp32_head">ESP32 (HTTPS long-polling, zero extra libraries)</h3>
+      <form class="sketch-builder" data-board="esp32" autocomplete="off" onsubmit="return false">
+        <div class="sb-title"><span data-i18n="sb_esp32_title">1-Click Ready Sketch Builder (.ino)</span><span class="pill" style="min-height:24px;font-size:.68rem">ESP32</span></div>
+        <div class="sb-grid">
+          <div class="sb-field"><label for="sb32-ssid">Wi-Fi SSID</label><input id="sb32-ssid" class="input" type="text" placeholder="YOUR_WIFI_SSID" autocomplete="off"></div>
+          <div class="sb-field"><label for="sb32-pass">Wi-Fi Password</label><input id="sb32-pass" class="input" type="password" placeholder="YOUR_WIFI_PASSWORD" autocomplete="new-password"></div>
+          <div class="sb-field"><label for="sb32-id">Device ID</label><input id="sb32-id" class="input" type="text" value="esp32-controller"></div>
+          <div class="sb-field"><label for="sb32-name">Device Name</label><input id="sb32-name" class="input" type="text" value="ESP32 Multi-IO Controller"></div>
+        </div>
+        <div class="sb-opts">
+          <label class="check"><input id="sb32-tok" type="checkbox" checked><span data-i18n="sb_inc_token">Include my current IOT_HUB_TOKEN</span></label>
+          <div class="sb-actions">
+            <button class="btn btn-sm btn-yellow" type="button" data-dl-sketch="esp32" data-i18n="sb_download">Download .ino</button>
+            <button class="btn btn-sm btn-teal" type="button" data-copy-sketch="esp32" data-i18n="sb_copy_full">Copy Full .ino</button>
+          </div>
+        </div>
+      </form>
       <ol>
-        <li>Arduino IDE &gt; Boards Manager: install <b>esp32 by Espressif Systems</b>, select <b>ESP32 Dev Module</b>.</li>
-        <li>Open <code>devices/esp32/esp32_client.ino</code> and edit:</li>
+        <li data-i18n-html="esp32_step1">In <b>Arduino IDE</b> &gt; Boards Manager, install <b>esp32 by Espressif Systems</b> and select <b>ESP32 Dev Module</b>.</li>
+        <li data-i18n-html="esp32_step2">Click <b>Download .ino</b> above, open in Arduino IDE, and click <b>Upload</b>.</li>
+        <li data-i18n-html="esp32_step3">Once on Wi-Fi, your ESP32 appears online with Relays 1-4 (GPIO 2, 4, 16, 17), PWM (GPIO 18), and ADC (GPIO 34).</li>
       </ol>
-      <div class="code-box"><span class="lang">C++</span><button class="btn btn-sm btn-yellow copy" type="button" data-copy="code-esp32">Copy</button><pre id="code-esp32">const char* WIFI_SSID    = "YOUR_WIFI_SSID";
+      <div class="code-box"><span class="lang">C++ Config Preview</span><button class="btn btn-sm btn-yellow copy" type="button" data-copy="code-esp32">Copy</button><pre id="code-esp32">const char* WIFI_SSID    = "YOUR_WIFI_SSID";
 const char* WIFI_PASS    = "YOUR_WIFI_PASSWORD";
 const char* HUB_BASE_URL = "https://knpaci.duckdns.org";
 const char* HUB_TOKEN    = "YOUR_IOT_HUB_TOKEN";   // "" if auth is off
 const char* DEVICE_ID    = "esp32-controller";
 const char* DEVICE_NAME  = "ESP32 Multi-IO Controller";</pre></div>
-      <ol start="3">
-        <li>Upload. You get relays 1-4, PWM on GPIO18 and ADC34 / RSSI sensors.</li>
-      </ol>
     </div>
 
     <div class="guide-panel" role="tabpanel" id="gp-arduino" aria-labelledby="tab-arduino" hidden>
@@ -871,6 +949,47 @@ curl -X POST https://knpaci.duckdns.org/api/devices/my-device/result \
   });
   applyThemeUi();
 
+  /* ---------------- language (EN default / BN) ---------------- */
+  var LS_LANG = "mk_iot_lang";
+  var I18N = {"en": {"add_device": "Add Device", "add_short": "Add", "stat_online": "Devices online", "stat_registered": "Registered", "stat_ai": "AI engine", "stat_security": "Security", "boot_connecting": "Connecting to the MK Corporation hub...", "unlock_title": "Unlock the Hub", "unlock_sub": "This hub is protected. Paste your <code>IOT_HUB_TOKEN</code> and press Connect to control your hardware.", "token_label": "Hub access token", "token_placeholder": "Paste IOT_HUB_TOKEN here", "connect_btn": "Connect", "hint_1": "The token is the <code>IOT_HUB_TOKEN</code> environment variable set on the hub server.", "hint_2": "It is stored only in this browser (localStorage). Use Lock to forget it.", "hint_3": "Press Enter to connect. Nothing is requested from the hub until you do.", "how_connect": "How to connect a device", "send_btn": "Send", "wait_btn": "Wait", "chat_placeholder": "Ask AI: turn on relay 1...", "audit_title": "Audit & Live Events", "cmd_audit": "Command audit", "live_feed": "Live feed", "audit_empty": "No commands logged yet.", "events_empty": "Waiting for live events...", "guide_title": "How to Connect a Device", "howto_callout": "<b>How devices get added:</b> You do not add ESP8266 / ESP32 via a manual form. Just download the ready <code>.ino</code> sketch below with your Wi-Fi details and upload it via <b>Arduino IDE</b>. As soon as your board connects to Wi-Fi, it auto-registers here and appears <b>ONLINE</b>!", "esp8266_head": "ESP8266 / NodeMCU (HTTPS long-polling, zero extra libraries)", "esp32_head": "ESP32 (HTTPS long-polling, zero extra libraries)", "sb_esp8266_title": "1-Click Ready Sketch Builder (.ino)", "sb_esp32_title": "1-Click Ready Sketch Builder (.ino)", "sb_inc_token": "Include my current IOT_HUB_TOKEN", "sb_download": "Download .ino", "sb_copy_full": "Copy Full .ino", "esp8266_step1": "In <b>Arduino IDE</b> &gt; Boards Manager, install <b>esp8266 by ESP8266 Community</b> and select <b>NodeMCU 1.0 (ESP-12E Module)</b>.", "esp8266_step2": "Click <b>Download .ino</b> above (generated locally in your browser -- your Wi-Fi password is never sent to the server), open it in Arduino IDE, and click <b>Upload</b>.", "esp8266_step3": "Power on the board. Once it joins Wi-Fi, it auto-appears in <b>Hardware Devices</b> as <b>ONLINE</b> within 5 seconds!", "esp32_step1": "In <b>Arduino IDE</b> &gt; Boards Manager, install <b>esp32 by Espressif Systems</b> and select <b>ESP32 Dev Module</b>.", "esp32_step2": "Click <b>Download .ino</b> above, open in Arduino IDE, and click <b>Upload</b>.", "esp32_step3": "Once on Wi-Fi, your ESP32 appears online with Relays 1-4 (GPIO 2, 4, 16, 17), PWM (GPIO 18), and ADC (GPIO 34).", "empty_title": "No devices yet", "empty_desc": "Flash an ESP8266 / ESP32 sketch, start the Raspberry Pi agent, or run the simulator to see live hardware here.", "greet_msg": "Hi! I am the **MK Corporation** AI controller, wired into your IoT hub.\n\n- Ask me to **list devices** or **read sensors**\n- Toggle relays, LEDs and GPIO pins\n- Set PWM brightness, for example `set brightness 180`", "token_req": "Token required", "token_ok": "Token OK", "token_open": "Open (no token)", "offline_note_prefix": "Device offline - controls are disabled until it reconnects. Last seen ", "tap_toggle": "tap to toggle"}, "bn": {"add_device": "Device Add \u0995\u09b0\u09c1\u09a8", "add_short": "Add", "stat_online": "Online Device", "stat_registered": "Registered Device", "stat_ai": "AI Engine", "stat_security": "Security", "boot_connecting": "MK Corporation Hub \u098f\u09b0 \u09b8\u09be\u09a5\u09c7 connect \u09b9\u099a\u09cd\u099b\u09c7...", "unlock_title": "Hub Unlock \u0995\u09b0\u09c1\u09a8", "unlock_sub": "\u098f\u0987 Hub \u099f\u09bf protected\u0964 \u0986\u09aa\u09a8\u09be\u09b0 hardware control \u0995\u09b0\u09a4\u09c7 \u09a8\u09bf\u099a\u09c7 <code>IOT_HUB_TOKEN</code> paste \u0995\u09b0\u09c7 Connect \u098f click \u0995\u09b0\u09c1\u09a8\u0964", "token_label": "Hub Access Token", "token_placeholder": "\u098f\u0996\u09be\u09a8\u09c7 IOT_HUB_TOKEN paste \u0995\u09b0\u09c1\u09a8", "connect_btn": "Connect \u0995\u09b0\u09c1\u09a8", "hint_1": "\u098f\u0987 Token \u099f\u09bf Hub server \u098f\u09b0 <code>IOT_HUB_TOKEN</code> environment variable \u098f set \u0995\u09b0\u09be \u0986\u099b\u09c7\u0964", "hint_2": "\u098f\u099f\u09bf \u09b6\u09c1\u09a7\u09c1\u09ae\u09be\u09a4\u09cd\u09b0 \u0986\u09aa\u09a8\u09be\u09b0 browser \u098f\u09b0 localStorage \u098f save \u09a5\u09be\u0995\u09c7\u0964 \u09ae\u09c1\u099b\u09a4\u09c7 Lock button \u09ac\u09cd\u09af\u09ac\u09b9\u09be\u09b0 \u0995\u09b0\u09c1\u09a8\u0964", "hint_3": "Enter \u099a\u09be\u09aa\u09b2\u09c7\u0987 Connect \u09b9\u09ac\u09c7\u0964 Connect \u09a8\u09be \u0995\u09b0\u09be \u09aa\u09b0\u09cd\u09af\u09a8\u09cd\u09a4 Hub \u098f \u0995\u09cb\u09a8\u09cb request \u09af\u09be\u09df \u09a8\u09be\u0964", "how_connect": "\u0995\u09c0\u09ad\u09be\u09ac\u09c7 Device connect \u0995\u09b0\u09ac\u09c7\u09a8?", "send_btn": "\u09aa\u09be\u09a0\u09be\u09a8", "wait_btn": "\u0985\u09aa\u09c7\u0995\u09cd\u09b7\u09be...", "chat_placeholder": "AI \u0995\u09c7 \u09ac\u09b2\u09c1\u09a8: relay 1 on \u0995\u09b0\u09cb...", "audit_title": "Audit Log \u0993 Live Events", "cmd_audit": "Command Audit", "live_feed": "Live Feed", "audit_empty": "\u098f\u0996\u09a8\u09cb \u0995\u09cb\u09a8\u09cb command log \u09b9\u09df\u09a8\u09bf\u0964", "events_empty": "Live events \u098f\u09b0 \u099c\u09a8\u09cd\u09af \u0985\u09aa\u09c7\u0995\u09cd\u09b7\u09be \u0995\u09b0\u099b\u09c7...", "guide_title": "\u0995\u09c0\u09ad\u09be\u09ac\u09c7 Device Connect \u0995\u09b0\u09ac\u09c7\u09a8", "howto_callout": "<b>\u0995\u09c0\u09ad\u09be\u09ac\u09c7 Device add \u09b9\u09df:</b> \u098f\u0996\u09be\u09a8\u09c7 manual form \u09a6\u09bf\u09df\u09c7 ESP8266 / ESP32 add \u0995\u09b0\u09a4\u09c7 \u09b9\u09df \u09a8\u09be\u0964 \u09a8\u09bf\u099a\u09c7 \u0986\u09aa\u09a8\u09be\u09b0 Wi-Fi \u09a8\u09be\u09ae \u0993 password \u09a6\u09bf\u09df\u09c7 ready <code>.ino</code> sketch download \u0995\u09b0\u09c7 <b>Arduino IDE</b> \u09a6\u09bf\u09df\u09c7 board \u098f Upload \u0995\u09b0\u09c1\u09a8\u0964 Board Wi-Fi \u09aa\u09c7\u09b2\u09c7\u0987 \u09a8\u09bf\u099c\u09c7 \u09a5\u09c7\u0995\u09c7 \u098f\u0996\u09be\u09a8\u09c7 <b>ONLINE</b> \u09b9\u09df\u09c7 \u09a6\u09c7\u0996\u09be\u09ac\u09c7!", "esp8266_head": "ESP8266 / NodeMCU (HTTPS long-polling, extra library \u09b2\u09be\u0997\u09ac\u09c7 \u09a8\u09be)", "esp32_head": "ESP32 (HTTPS long-polling, extra library \u09b2\u09be\u0997\u09ac\u09c7 \u09a8\u09be)", "sb_esp8266_title": "1-Click Ready Sketch Builder (.ino)", "sb_esp32_title": "1-Click Ready Sketch Builder (.ino)", "sb_inc_token": "\u0986\u09ae\u09be\u09b0 current IOT_HUB_TOKEN add \u0995\u09b0\u09c1\u09a8", "sb_download": "Download .ino", "sb_copy_full": "Copy Full .ino", "esp8266_step1": "<b>Arduino IDE</b> &gt; Boards Manager \u09a5\u09c7\u0995\u09c7 <b>esp8266 by ESP8266 Community</b> install \u0995\u09b0\u09c1\u09a8 \u098f\u09ac\u0982 <b>NodeMCU 1.0 (ESP-12E Module)</b> select \u0995\u09b0\u09c1\u09a8\u0964", "esp8266_step2": "\u0989\u09aa\u09b0\u09c7 <b>Download .ino</b> \u098f click \u0995\u09b0\u09c1\u09a8 (\u098f\u099f\u09bf \u0986\u09aa\u09a8\u09be\u09b0 browser \u098f\u0987 \u09a4\u09c8\u09b0\u09bf \u09b9\u09df -- Wi-Fi password server \u098f \u09af\u09be\u09df \u09a8\u09be), Arduino IDE \u09a4\u09c7 open \u0995\u09b0\u09c7 <b>Upload</b> \u0995\u09b0\u09c1\u09a8\u0964", "esp8266_step3": "Board power on \u0995\u09b0\u09c1\u09a8\u0964 Wi-Fi connect \u09b9\u09b2\u09c7\u0987 \u09eb \u09b8\u09c7\u0995\u09c7\u09a8\u09cd\u09a1\u09c7\u09b0 \u09ae\u09a7\u09cd\u09af\u09c7 <b>Hardware Devices</b> \u098f <b>ONLINE</b> \u09b9\u09df\u09c7 \u09a6\u09c7\u0996\u09be\u09ac\u09c7!", "esp32_step1": "<b>Arduino IDE</b> &gt; Boards Manager \u09a5\u09c7\u0995\u09c7 <b>esp32 by Espressif Systems</b> install \u0995\u09b0\u09c1\u09a8 \u098f\u09ac\u0982 <b>ESP32 Dev Module</b> select \u0995\u09b0\u09c1\u09a8\u0964", "esp32_step2": "\u0989\u09aa\u09b0\u09c7 <b>Download .ino</b> \u098f click \u0995\u09b0\u09c1\u09a8, Arduino IDE \u09a4\u09c7 open \u0995\u09b0\u09c7 <b>Upload</b> \u0995\u09b0\u09c1\u09a8\u0964", "esp32_step3": "Wi-Fi connect \u09b9\u09b2\u09c7\u0987 ESP32 \u098f\u0996\u09be\u09a8\u09c7 Relays 1-4 (GPIO 2, 4, 16, 17), PWM (GPIO 18), \u098f\u09ac\u0982 ADC (GPIO 34) \u09b8\u09b9 ONLINE \u09b9\u09ac\u09c7\u0964", "empty_title": "\u098f\u0996\u09a8\u09cb \u0995\u09cb\u09a8\u09cb Device \u09a8\u09c7\u0987", "empty_desc": "\u0986\u09aa\u09a8\u09be\u09b0 ESP8266 / ESP32 \u098f sketch upload \u0995\u09b0\u09c1\u09a8, Raspberry Pi agent \u099a\u09be\u09b2\u09be\u09a8, \u09ac\u09be Simulator start \u0995\u09b0\u09c1\u09a8 -- live hardware \u098f\u0996\u09be\u09a8\u09c7 \u09a8\u09bf\u099c\u09c7 \u09a5\u09c7\u0995\u09c7 show \u0995\u09b0\u09ac\u09c7\u0964", "greet_msg": "\u09b9\u09cd\u09af\u09be\u09b2\u09cb! \u0986\u09ae\u09bf **MK Corporation** AI Controller, \u0986\u09aa\u09a8\u09be\u09b0 IoT Hub \u098f\u09b0 \u09b8\u09be\u09a5\u09c7 connected \u0986\u099b\u09bf\u0964\n\n- **list devices** \u09ac\u09be **read sensors** \u09ac\u09b2\u09c7 status \u09a6\u09c7\u0996\u09c1\u09a8\n- Relay, LED \u098f\u09ac\u0982 GPIO pin on/off \u0995\u09b0\u09c1\u09a8\n- PWM brightness set \u0995\u09b0\u09c1\u09a8, \u09af\u09c7\u09ae\u09a8 `set brightness 180`", "token_req": "Token \u09b2\u09be\u0997\u09ac\u09c7", "token_ok": "Token OK", "token_open": "Open (no token)", "offline_note_prefix": "Device offline - reconnect \u09a8\u09be \u09b9\u0993\u09df\u09be \u09aa\u09b0\u09cd\u09af\u09a8\u09cd\u09a4 controls disabled \u09a5\u09be\u0995\u09ac\u09c7\u0964 Last seen ", "tap_toggle": "tap \u0995\u09b0\u09c7 toggle \u0995\u09b0\u09c1\u09a8"}};
+  var curLang = lsGet(LS_LANG) === "bn" ? "bn" : "en";
+  function tr(key) {
+    return (I18N[curLang] && I18N[curLang][key]) || (I18N.en && I18N.en[key]) || key;
+  }
+  function applyLang() {
+    document.documentElement.lang = curLang;
+    $("langLbl").textContent = curLang === "bn" ? "EN" : "BN";
+    $("langBtn").setAttribute("aria-label", curLang === "bn" ? "Switch to English" : "Switch to Bangla");
+    var els = document.querySelectorAll("[data-i18n]");
+    for (var i = 0; i < els.length; i++) {
+      var k = els[i].getAttribute("data-i18n");
+      if (I18N[curLang][k] !== undefined) { els[i].textContent = I18N[curLang][k]; }
+    }
+    var hels = document.querySelectorAll("[data-i18n-html]");
+    for (var j = 0; j < hels.length; j++) {
+      var hk = hels[j].getAttribute("data-i18n-html");
+      if (I18N[curLang][hk] !== undefined) { hels[j].innerHTML = I18N[curLang][hk]; }
+    }
+    if ($("tokenInput")) { $("tokenInput").placeholder = tr("token_placeholder"); }
+    if ($("chatInput")) { $("chatInput").placeholder = tr("chat_placeholder"); }
+    if ($("sendLbl")) { $("sendLbl").textContent = state.chatBusy ? tr("wait_btn") : tr("send_btn"); }
+    if (state.health) { renderHealth(); }
+    if (state.started) {
+      renderDevices();
+      if ($("auditLog") && $("auditLog").querySelector(".log-empty")) { $("auditLog").innerHTML = '<div class="log-empty">' + esc(tr("audit_empty")) + '</div>'; }
+      if (!state.history.length && $("chatLog").children.length <= 1) {
+        $("chatLog").innerHTML = "";
+        greet();
+      }
+    }
+  }
+  $("langBtn").addEventListener("click", function () {
+    curLang = curLang === "bn" ? "en" : "bn";
+    lsSet(LS_LANG, curLang);
+    applyLang();
+  });
+
+
   /* ---------------- toast ---------------- */
   function toast(msg, kind) {
     var el = document.createElement("div");
@@ -924,7 +1043,7 @@ curl -X POST https://knpaci.duckdns.org/api/devices/my-device/result \
     $("aiPill").textContent = "ai: " + full;
     $("aiPill").title = "AI engine: " + full;
     $("statAi").textContent = full;
-    $("statAuth").textContent = h.auth_required ? (state.started ? "Token OK" : "Token required") : "Open (no token)";
+    $("statAuth").textContent = h.auth_required ? (state.started ? tr("token_ok") : tr("token_req")) : tr("token_open");
     $("lockBtn").hidden = !(h.auth_required && state.started);
     updateCounts();
   }
@@ -1201,8 +1320,8 @@ curl -X POST https://knpaci.duckdns.org/api/devices/my-device/result \
     var grid = $("deviceGrid");
     if (!state.devices.length) {
       grid.innerHTML = '<div class="empty" style="grid-column:1/-1">' + svg("i-chip", 40)
-        + '<h3>No devices yet</h3><p>Flash an ESP8266 / ESP32 sketch, start the Raspberry Pi agent, or run the simulator to see live hardware here.</p>'
-        + '<button class="btn btn-yellow" type="button" data-open-guide>' + svg("i-plus", 16) + 'How to connect a device</button></div>';
+        + '<h3>' + esc(tr('empty_title')) + '</h3><p>' + esc(tr('empty_desc')) + '</p>'
+        + '<button class="btn btn-yellow" type="button" data-open-guide>' + svg("i-plus", 16) + esc(tr('how_connect')) + '</button></div>';
       state.dirty = {};
       return;
     }
@@ -1295,7 +1414,7 @@ curl -X POST https://knpaci.duckdns.org/api/devices/my-device/result \
           + '<span class="r-ch">' + (ch === null ? "RELAY" : "CH " + esc(ch)) + '</span><span class="r-st">' + lbl + '</span><span class="r-sw" aria-hidden="true"></span></button>';
       }).join("");
       var rc = chans.length <= 4 ? String(chans.length) : "many";
-      ctl.push('<div class="ctl" data-cap="relay_set"><div class="ctl-label"><span>Relays' + (relay.dangerous ? " (guarded)" : "") + '</span><span class="hint">tap to toggle</span></div><div class="relay-grid" data-count="' + rc + '">' + tiles + '</div></div>');
+      ctl.push('<div class="ctl" data-cap="relay_set"><div class="ctl-label"><span>Relays' + (relay.dangerous ? " (guarded)" : "") + '</span><span class="hint">' + esc(tr('tap_toggle')) + '</span></div><div class="relay-grid" data-count="' + rc + '">' + tiles + '</div></div>');
     }
 
     var pwm = capOf(dev, "pwm_set");
@@ -1525,7 +1644,7 @@ curl -X POST https://knpaci.duckdns.org/api/devices/my-device/result \
   /* ---------------- audit ---------------- */
   function renderAudit(entries) {
     $("auditCount").textContent = String(entries.length);
-    if (!entries.length) { $("auditLog").innerHTML = '<div class="log-empty">No commands logged yet.</div>'; return; }
+    if (!entries.length) { $("auditLog").innerHTML = '<div class="log-empty">' + esc(tr("audit_empty")) + '</div>'; return; }
     $("auditLog").innerHTML = entries.map(function (e) {
       var params = "";
       try { params = JSON.stringify(e.params || {}); } catch (x) { params = "{}"; }
@@ -1605,7 +1724,7 @@ curl -X POST https://knpaci.duckdns.org/api/devices/my-device/result \
     else { chatLog.scrollTop = chatLog.scrollHeight; }
   }
   function greet() {
-    appendBot("Hi! I am the **MK Corporation** AI controller, wired into your IoT hub.\n\n- Ask me to **list devices** or **read sensors**\n- Toggle relays, LEDs and GPIO pins\n- Set PWM brightness, for example `set brightness 180`", [], "", false);
+    appendBot(tr("greet_msg"), [], "", false);
   }
   function appendUser(text) {
     var div = document.createElement("div");
@@ -1657,7 +1776,7 @@ curl -X POST https://knpaci.duckdns.org/api/devices/my-device/result \
     state.chatBusy = b;
     $("sendBtn").disabled = b;
     $("sendBtn").setAttribute("aria-busy", b ? "true" : "false");
-    $("sendBtn").querySelector("span").textContent = b ? "Wait" : "Send";
+    $("sendBtn").querySelector("span").textContent = b ? tr("wait_btn") : tr("send_btn");
     var qs = $("quickPrompts").querySelectorAll("button");
     for (var i = 0; i < qs.length; i++) { qs[i].disabled = b; }
   }
@@ -1722,6 +1841,7 @@ curl -X POST https://knpaci.duckdns.org/api/devices/my-device/result \
   /* ---------------- guide modal ---------------- */
   var dlg = $("guideDlg");
   function openGuide() {
+    syncBuilders();
     if (typeof dlg.showModal === "function") { if (!dlg.open) { dlg.showModal(); } }
     else { dlg.setAttribute("open", ""); }
   }
@@ -1774,6 +1894,121 @@ curl -X POST https://knpaci.duckdns.org/api/devices/my-device/result \
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden && state.started) { loadDevices(); if (!state.ws) { state.wsRetry = 0; connectWS(); } }
   });
+
+
+  /* ---------------- 1-click ESP8266 / ESP32 .ino sketch builder ---------------- */
+  var fwCache = {};
+  function cppEsc(v) {
+    return String(v || "").replace(/[\r\n]+/g, "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  }
+  function sbIds(board) {
+    var p = board === "esp32" ? "sb32" : "sb8266";
+    return { ssid: $(p + "-ssid"), pass: $(p + "-pass"), id: $(p + "-id"), name: $(p + "-name"), tok: $(p + "-tok") };
+  }
+  function updateSketchPreview(board) {
+    var f = sbIds(board);
+    if (!f.ssid) { return; }
+    var origin = (window.location && window.location.origin && window.location.origin.indexOf("http") === 0)
+      ? window.location.origin : "https://knpaci.duckdns.org";
+    var ssid = f.ssid.value.trim() || "YOUR_WIFI_SSID";
+    var passMask = f.pass.value ? "********" : "YOUR_WIFI_PASSWORD";
+    var devId = (f.id.value.trim() || (board === "esp32" ? "esp32-controller" : "nodemcu-livingroom")).replace(/[^a-zA-Z0-9._-]/g, "-");
+    var devName = f.name.value.trim() || (board === "esp32" ? "ESP32 Multi-IO Controller" : "NodeMCU Living Room Relays");
+    var tokPreview = (f.tok.checked && state.token) ? "<CURRENT_CONNECTED_TOKEN>" : "YOUR_IOT_HUB_TOKEN";
+    var pre = $(board === "esp32" ? "code-esp32" : "code-esp8266");
+    if (pre) {
+      pre.textContent =
+        'const char* WIFI_SSID    = "' + cppEsc(ssid) + '";\n' +
+        'const char* WIFI_PASS    = "' + passMask + '";\n' +
+        'const char* HUB_BASE_URL = "' + cppEsc(origin) + '";\n' +
+        'const char* HUB_TOKEN    = "' + tokPreview + '";\n' +
+        'const char* DEVICE_ID    = "' + cppEsc(devId) + '";\n' +
+        'const char* DEVICE_NAME  = "' + cppEsc(devName) + '";';
+    }
+  }
+  function fetchFirmware(board) {
+    if (fwCache[board]) { return Promise.resolve(fwCache[board]); }
+    return fetch("/api/firmware/" + encodeURIComponent(board), { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) { throw new Error("HTTP " + r.status); }
+        return r.text();
+      })
+      .then(function (txt) { fwCache[board] = txt; return txt; });
+  }
+  function buildConfiguredSketch(board) {
+    var f = sbIds(board);
+    var origin = (window.location && window.location.origin && window.location.origin.indexOf("http") === 0)
+      ? window.location.origin : "https://knpaci.duckdns.org";
+    var ssid = f.ssid.value.trim() || "YOUR_WIFI_SSID";
+    var pass = f.pass.value || "YOUR_WIFI_PASSWORD";
+    var devId = (f.id.value.trim() || (board === "esp32" ? "esp32-controller" : "nodemcu-livingroom")).replace(/[^a-zA-Z0-9._-]/g, "-");
+    var devName = f.name.value.trim() || (board === "esp32" ? "ESP32 Multi-IO Controller" : "NodeMCU Living Room Relays");
+    var tok = (f.tok.checked && state.token) ? state.token : "YOUR_IOT_HUB_TOKEN";
+    return fetchFirmware(board).then(function (tpl) {
+      return tpl
+        .replace(/const char\* WIFI_SSID\s*=\s*"[^"]*";/, 'const char* WIFI_SSID = "' + cppEsc(ssid) + '";')
+        .replace(/const char\* WIFI_PASS\s*=\s*"[^"]*";/, 'const char* WIFI_PASS = "' + cppEsc(pass) + '";')
+        .replace(/const char\* HUB_BASE_URL\s*=\s*"[^"]*";/, 'const char* HUB_BASE_URL = "' + cppEsc(origin) + '";')
+        .replace(/const char\* HUB_TOKEN\s*=\s*"[^"]*";/, 'const char* HUB_TOKEN = "' + cppEsc(tok) + '";')
+        .replace(/const char\* DEVICE_ID\s*=\s*"[^"]*";/, 'const char* DEVICE_ID = "' + cppEsc(devId) + '";')
+        .replace(/const char\* DEVICE_NAME\s*=\s*"[^"]*";/, 'const char* DEVICE_NAME = "' + cppEsc(devName) + '";');
+    });
+  }
+  dlg.addEventListener("input", function (ev) {
+    var box = ev.target.closest ? ev.target.closest(".sketch-builder") : null;
+    if (box) { updateSketchPreview(box.getAttribute("data-board")); }
+  });
+  dlg.addEventListener("change", function (ev) {
+    var box = ev.target.closest ? ev.target.closest(".sketch-builder") : null;
+    if (box) { updateSketchPreview(box.getAttribute("data-board")); }
+  });
+  dlg.addEventListener("click", function (ev) {
+    var dlBtn = ev.target.closest ? ev.target.closest("button[data-dl-sketch]") : null;
+    if (dlBtn) {
+      var b1 = dlBtn.getAttribute("data-dl-sketch");
+      dlBtn.disabled = true;
+      buildConfiguredSketch(b1).then(function (code) {
+        var fname = b1 === "esp32" ? "esp32_client.ino" : "esp8266_nodemcu.ino";
+        var blob = new Blob([code], { type: "text/plain;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = fname;
+        document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) { a.parentNode.removeChild(a); } }, 500);
+        toast("Downloaded " + fname + " -- open in Arduino IDE and click Upload!", "ok");
+      }).catch(function (err) {
+        toast("Download failed: " + (err && err.message ? err.message : err), "err");
+      }).then(function () { dlBtn.disabled = false; });
+      return;
+    }
+    var cpBtn = ev.target.closest ? ev.target.closest("button[data-copy-sketch]") : null;
+    if (cpBtn) {
+      var b2 = cpBtn.getAttribute("data-copy-sketch");
+      cpBtn.disabled = true;
+      buildConfiguredSketch(b2).then(function (code) {
+        return copyText(code).then(function () {
+          toast("Copied full " + b2.toUpperCase() + " .ino sketch! Paste into Arduino IDE and click Upload.", "ok");
+        });
+      }).catch(function (err) {
+        toast("Copy failed: " + (err && err.message ? err.message : err), "err");
+      }).then(function () { cpBtn.disabled = false; });
+    }
+  });
+
+  function syncBuilders() {
+    ["esp8266", "esp32"].forEach(function (b) {
+      var f = sbIds(b);
+      if (f.tok) {
+        var wasDis = f.tok.disabled;
+        f.tok.disabled = !state.token;
+        if (!state.token) { f.tok.checked = false; }
+        else if (wasDis) { f.tok.checked = true; }
+      }
+      updateSketchPreview(b);
+    });
+  }
+  applyLang();
+  syncBuilders();
 
   boot();
 })();
